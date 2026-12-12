@@ -1,0 +1,87 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+
+// 12.12 sale: shows only inside the promo period, Philippine time
+const sale=$(".sale"),FROM=Date.parse(sale.dataset.from),UNTIL=Date.parse(sale.dataset.until);
+const saleOn=()=>Date.now()>=FROM&&Date.now()<=UNTIL;
+let redraw=()=>{},wasOn=null;
+function saleTick(){const on=saleOn();sale.hidden=!on;document.body.classList.toggle("onsale",on);
+  if(on){const m=Math.max(1,Math.ceil((UNTIL-Date.now())/60000)),h=Math.floor(m/60);sale.querySelector("[data-left]").textContent=(h>=24?Math.floor(h/24)+"d "+h%24+"h":h+"h "+m%60+"m")}
+  if(wasOn!==on){wasOn=on;redraw()}}
+saleTick();setInterval(saleTick,15000);
+
+$(".burger").onclick=e=>{const o=$("#nav").classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",o)};
+function tick(){const t=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Manila",hour:"2-digit",minute:"2-digit"}).format(new Date());$$("[data-clock]").forEach(e=>e.textContent=t)}
+tick();setInterval(tick,30000);
+
+// reading progress
+function scrolled(){const h=document.documentElement;$("#progress").style.width=100*h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight)+"%"}
+addEventListener("scroll",scrolled,{passive:true});scrolled();
+
+function copy(area,btn){const label=btn.textContent,done=t=>{btn.textContent=t;setTimeout(()=>btn.textContent=label,2000)};
+  const fallback=()=>{area.hidden=false;area.select();done(document.execCommand("copy")?"Copied":"Selected, press copy")};
+  navigator.clipboard?navigator.clipboard.writeText(area.value).then(()=>done("Copied"),fallback):fallback();}
+
+// featured work: pick a title to preview it
+$$(".index button").forEach(b=>b.onclick=()=>{$$(".index button").forEach(x=>x.classList.toggle("on",x===b));
+  const d=b.dataset;$("#fimg").src=d.img;$("#fimg").alt=d.title;$("#ftitle").textContent=d.title;$("#ftext").textContent=d.text;$("#fkind").textContent=d.kind});
+
+// filter chips
+$$(".chips button").forEach(b=>b.onclick=()=>{const g=b.parentElement;[...g.children].forEach(x=>x.classList.toggle("on",x===b));
+  g.parentElement.querySelectorAll("[data-cat]").forEach(el=>el.hidden=b.dataset.filter!=="all"&&el.dataset.cat!==b.dataset.filter)});
+
+// open the price row a link points to
+function openHash(){const t=location.hash&&document.getElementById(location.hash.slice(1));if(t&&t.tagName==="DETAILS"){t.open=true;t.scrollIntoView()}}
+addEventListener("hashchange",openHash);openHash();
+
+const box=$("#box");
+if(box){let i=0,list=[];
+  const show=n=>{i=(n+list.length)%list.length;const t=list[i];box.querySelector("img").src=t.dataset.full;box.querySelector("img").alt=t.dataset.cap;box.querySelector("p").textContent=t.dataset.cap};
+  $$(".tile").forEach(t=>t.onclick=()=>{list=$$(".tile").filter(x=>!x.hidden);show(list.indexOf(t));box.showModal()});
+  $("[data-prev]").onclick=()=>show(i-1);$("[data-next]").onclick=()=>show(i+1);$("[data-close]").onclick=()=>box.close();
+  box.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")show(i-1);if(e.key==="ArrowRight")show(i+1)});
+}
+
+if($("#tplcopy"))$("#tplcopy").onclick=e=>{const a=$("#tplsrc");a.value=$("#tpl").textContent;copy(a,e.currentTarget)};
+
+// order form: the list of services is remembered between visits
+if($("#slip")){
+  let order=[];
+  try{const saved=JSON.parse(localStorage.getItem("sie-order"));if(Array.isArray(saved))order=saved}catch(e){}
+  const draw=()=>{
+    try{localStorage.setItem("sie-order",JSON.stringify(order))}catch(e){}
+    const s=$("#slip");s.textContent="";
+    let sum=0,ask=false,off=0;const promo=saleOn();
+    order.forEach((o,n)=>{const li=document.createElement("li"),sp=document.createElement("span"),q=document.createElement("input"),x=document.createElement("button");
+      sp.textContent=o.name;q.type="number";q.min=1;q.value=o.q;q.setAttribute("aria-label","Quantity of "+o.name);
+      q.onchange=()=>{o.q=Math.max(1,parseInt(q.value)||1);draw()};
+      x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove "+o.name);x.onclick=()=>{order.splice(n,1);draw()};
+      li.append(sp,q,x);s.append(li);
+      if(o.price===""){ask=true}else{sum+=o.price*o.q;if(promo)off+=o.price*o.q*(o.name.endsWith("(complex)")?.15:.12)}});
+    if(!order.length){s.innerHTML="<li>Nothing yet. Tap a price to add it.</li>";$("#total").textContent="";$("#msg").value="";return}
+    const peso=v=>{const r=Math.round(v*100)/100;return "₱"+r.toLocaleString("en-PH",{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})};
+    const est=(sum?"Estimate: "+peso(sum-off)+(off?" (12.12 sale, you save "+peso(off)+" from "+peso(sum)+")":"")+(ask?", plus items to be quoted":""):"Estimate: to be quoted");
+    $("#total").textContent=est;
+    $("#msg").value=["Hi Sie Digitals! I'd like to order:",...order.map(o=>"- "+o.q+" x "+o.name),est,
+      "Name: "+$("#on").value,"Deadline: "+$("#od").value,"Details: "+$("#ot").value].join("\n");
+  };
+  redraw=draw;
+  const tab=id=>{$$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));$$("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==id)};
+  $$("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+  $$("[data-price]").forEach(b=>b.onclick=()=>{const d=b.dataset,x=order.find(o=>o.name===d.name);x?x.q++:order.push({name:d.name,price:d.price===""?"":+d.price,q:1});draw()});
+  ["#on","#od","#ot"].forEach(id=>$(id).addEventListener("input",draw));
+  $("#copy").onclick=e=>{if($("#msg").value)copy($("#msg"),e.currentTarget)};
+  $("#clear").onclick=()=>{order=[];draw()};
+  // arriving from "Order" on the price sheet: show that category and point to the service
+  const want=new URLSearchParams(location.search).get("item");
+  const hit=want&&$$("[data-item]").find(b=>b.dataset.item===want);
+  if(hit){tab(hit.closest("[data-panel]").dataset.panel);hit.closest("li").classList.add("hit");hit.focus({preventScroll:true});hit.scrollIntoView({block:"center"})}
+  draw();
+}
+
+// gentle entrance: only things that start below the screen are hidden first
+if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove("wait");io.unobserve(e.target)}}),{rootMargin:"0px 0px -40px"});
+  $$(".sh,.fix a,.flow li,.notes blockquote,.tile,.row,.quad>div,.timeline li,.kit>div,.ebook").forEach((el,n)=>{
+    if(el.getBoundingClientRect().top>innerHeight){el.classList.add("wait");el.style.transitionDelay=(n%4)*70+"ms";io.observe(el);
+      el.addEventListener("transitionend",()=>el.style.transitionDelay="",{once:true})}});
+}

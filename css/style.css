@@ -473,3 +473,56 @@ footer .cols .soc a:hover{color:var(--rose);border-color:currentColor;transform:
 .nook .s2{width:6%;right:4%;top:6%;animation-delay:-3s}
 @media(max-width:920px){.nook{justify-self:center;margin-top:8px}}
 @media(max-width:600px){.nook{aspect-ratio:1/1.12}.nook .card{width:60%;padding:30px 16px 16px}.nook .card h4{font-size:24px}.nook .stamp{width:34%;right:3%}.nook .memo{left:17%;width:66%;bottom:0;font-size:19px;min-height:84px}}
+
+/* fine print with 3 notes: three equal cards in a row */
+.quad.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.quad.three>div,.quad.three>div:nth-child(odd){padding:30px 26px 30px;border-top:5px solid var(--logo)}
+.quad.three em{display:block;margin-bottom:14px;font:italic 500 46px/1 var(--serif);color:var(--rose)}
+.quad.three h3{margin:0 0 8px}
+@media(max-width:820px){.quad.three{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Terms & conditions page ---- */
+.hto-note li a{color:var(--rose);text-decoration:underline;text-underline-offset:3px}
+.tm-glance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-bottom:72px}
+.tm-glance>div{position:relative;display:grid;gap:6px;padding:22px 24px;background:#fff;border:1px solid var(--line);border-top:5px solid var(--logo);border-radius:6px;box-shadow:0 10px 22px rgba(120,50,66,.08)}
+.tm-glance b{font:500 46px/1 var(--serif);color:var(--rose)}
+.tm-glance span{font-size:14.5px;line-height:1.4;color:var(--soft)}
+.tm-glance .pay{background:var(--rose);border-color:var(--rose);box-shadow:0 12px 24px rgba(168,67,90,.26)}
+.tm-glance .pay::after{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.5);border-radius:3px;pointer-events:none}
+.tm-glance .pay b,.tm-glance .pay span{color:#fff}
+.tm-glance .pay span{opacity:.9}
+.tm-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:72px;align-items:start}
+.tm-toc{position:sticky;top:104px}
+.tm-toc p{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.tm-toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tm-toc a{display:flex;gap:12px;align-items:baseline;margin-left:-2px;padding:7px 0 7px 16px;border-left:2px solid transparent;color:var(--soft);transition:color .2s,border-color .2s}
+.tm-toc a:hover{color:var(--ink);border-left-color:var(--rose)}
+.tm-toc em{font:italic 500 17px var(--serif);color:var(--rose)}
+.tm-body article{margin:0 0 44px;padding-bottom:44px;border-bottom:1px solid var(--line);scroll-margin-top:110px}
+.tm-body h2{display:flex;gap:16px;align-items:baseline;margin:0 0 18px;font:500 34px/1.15 var(--serif)}
+.tm-body h2 em{font:italic 500 28px var(--serif);color:var(--rose)}
+.tm-body ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-width:68ch}
+.tm-body li{display:flex;gap:12px;align-items:baseline}
+.tm-body li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--logo);translate:0 -2px}
+.tm-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.tm-two>div{padding:24px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 20px rgba(120,50,66,.07)}
+.tm-two h3{margin:0 0 12px;font:500 25px/1.2 var(--serif)}
+.tm-rush{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:560px;margin-top:22px}
+.tm-rush>div{display:grid;gap:2px;padding:18px 22px;background:var(--blush);border:1px solid var(--line);border-radius:14px}
+.tm-rush b{font:500 38px/1.1 var(--serif);color:var(--rose)}
+.tm-rush span{font-size:14.5px;color:var(--soft)}
+.tm-body article:nth-last-of-type(1){border-bottom:0;margin-bottom:24px;padding-bottom:0}
+.tm-cta{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center;padding:26px 30px;background:var(--blush);border:1px solid var(--line);border-radius:18px}
+.tm-cta p{flex:1 1 260px;margin:0;font-size:17px}
+@media(max-width:920px){
+.tm-glance{grid-template-columns:1fr 1fr;margin-bottom:48px}
+.tm-grid{grid-template-columns:minmax(0,1fr);gap:40px}
+.tm-toc{position:static}
+.tm-toc ol{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;border-left:0}
+.tm-toc a{margin-left:0;padding-left:0;border-left:0}
+}
+@media(max-width:600px){
+.tm-two,.tm-rush,.tm-toc ol{grid-template-columns:minmax(0,1fr)}
+.tm-body h2{font-size:29px}
+.tm-glance b{font-size:38px}
+}

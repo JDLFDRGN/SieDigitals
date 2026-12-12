@@ -81,7 +81,7 @@ if($("#slip")){
 // gentle entrance: only things that start below the screen are hidden first
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove("wait");io.unobserve(e.target)}}),{rootMargin:"0px 0px -40px"});
-  $$(".sh,.fix a,.flow li,.notes blockquote,.tile,.row,.quad>div,.timeline li,.kit>div,.ebook").forEach((el,n)=>{
+  $$(".sh,.fix a,.hto li,.hto-note,.notes blockquote,.tile,.row,.quad>div,.timeline li,.kit>div,.ebook").forEach((el,n)=>{
     if(el.getBoundingClientRect().top>innerHeight){el.classList.add("wait");el.style.transitionDelay=(n%4)*70+"ms";io.observe(el);
       el.addEventListener("transitionend",()=>el.style.transitionDelay="",{once:true})}});
 }

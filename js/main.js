@@ -32,6 +32,7 @@ $$(".chips button").forEach(b=>b.onclick=()=>{const g=b.parentElement;[...g.chil
 // open the price row a link points to
 function openHash(){const t=location.hash&&document.getElementById(location.hash.slice(1));if(t&&t.tagName==="DETAILS"){t.open=true;t.scrollIntoView()}}
 addEventListener("hashchange",openHash);openHash();
+(window.sieReady||Promise.resolve()).then(openHash);
 
 const box=$("#box");
 if(box){let i=0,list=[];
@@ -44,7 +45,7 @@ if(box){let i=0,list=[];
 if($("#tplcopy"))$("#tplcopy").onclick=e=>{const a=$("#tplsrc");a.value=$("#tpl").textContent;copy(a,e.currentTarget)};
 
 // order form: the list of services is remembered between visits
-if($("#slip")){
+if($("#slip"))(window.sieReady||Promise.resolve()).then(()=>{
   let order=[];
   try{const saved=JSON.parse(localStorage.getItem("sie-order"));if(Array.isArray(saved))order=saved}catch(e){}
   const draw=()=>{
@@ -76,7 +77,7 @@ if($("#slip")){
   const hit=want&&$$("[data-item]").find(b=>b.dataset.item===want);
   if(hit){tab(hit.closest("[data-panel]").dataset.panel);hit.closest("li").classList.add("hit");hit.focus({preventScroll:true});hit.scrollIntoView({block:"center"})}
   draw();
-}
+});
 
 // gentle entrance: only things that start below the screen are hidden first
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){

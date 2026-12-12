@@ -126,7 +126,7 @@ dt,dd{margin:0;padding:12px 0;border-top:1px solid var(--line)}
 dt{font:400 12px/2.2 var(--mono);color:var(--soft)}
 
 .sheet{border-top:1px solid var(--line)}
-.cap,.row summary{display:grid;grid-template-columns:40px 1.1fr 1.8fr .8fr 130px 24px;gap:16px;align-items:center;padding:0 12px}
+.cap,.row summary{display:grid;grid-template-columns:40px 1fr 170px 24px;gap:16px;align-items:center;padding:0 12px}
 .cap{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);padding-block:12px;border-bottom:1px solid var(--line)}
 .row{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;list-style:none}
@@ -136,7 +136,7 @@ summary::-webkit-details-marker{display:none}
 .row summary>b{font:600 24px/1.15 var(--serif)}
 .row summary>span{color:var(--soft);font-size:14px}
 .from small{display:block;line-height:1;margin-bottom:8px}
-.from .num{font-size:36px}
+.from .num{font-size:32px;white-space:nowrap}
 summary i::after{content:"+";font:400 22px Jost,sans-serif;font-style:normal;color:var(--rose)}
 [open]>summary i::after{content:"–"}
 .row .inner{background:var(--card);padding:4px 12px 28px 68px}
@@ -146,6 +146,8 @@ th,td{text-align:left;padding:11px 8px;border-top:1px solid var(--line);font-wei
 thead th{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 td{width:110px}
 td a{color:var(--rose);font-weight:500;white-space:nowrap}
+.inner td.unit{width:150px;white-space:nowrap;font:400 14px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--soft)}
+.inner th:nth-child(3){width:150px}
 
 .quad{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
 .quad div{padding:28px 24px;border-bottom:1px solid var(--line)}

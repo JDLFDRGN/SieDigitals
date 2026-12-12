@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin | Sie Digitals</title>
+<link rel="icon" href="/img/logo-mark.png">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .ad{max-width:980px;margin:0 auto;padding:24px 20px 80px}
+  .ad *{min-width:0}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .bar h1{font:600 34px/1.1 var(--serif);margin:0;flex:1}
+  .ad button,.ad .lnk{font:500 14px Jost,sans-serif;cursor:pointer;border-radius:99px;padding:8px 16px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;display:inline-block}
+  .ad button:hover,.ad .lnk:hover{border-color:var(--rose)}
+  .ad button.main{background:var(--ink);border-color:var(--ink);color:#fff}
+  .ad button.del{color:#b3261e}
+  .ad button.ico{width:38px;height:38px;padding:0;font-size:17px;line-height:1}
+  .ad button:disabled{opacity:.4;cursor:default}
+  .ad input{font:400 15px Jost,sans-serif;color:var(--ink);width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
+  .ad input:focus{outline:2px solid var(--logo);outline-offset:0}
+  .hint{color:var(--soft);margin:0 0 22px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 12px 30px rgba(120,50,66,.07)}
+  #login{max-width:380px;margin:12vh auto 0}
+  #login h1{font:600 34px/1.1 var(--serif);margin:0 0 6px}
+  #login label{display:block;margin-top:14px;font-size:14px;color:var(--soft)}
+  #login label input{margin-top:6px}
+  #login .main{margin-top:20px;width:100%}
+  .err{color:#b3261e;margin:12px 0 0;min-height:1.2em;font-size:14px}
+  .cat{margin-bottom:22px}
+  .cathead{display:grid;grid-template-columns:2fr 1fr 3fr;gap:10px;margin-bottom:10px}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:10px 0 16px}
+  .lbl{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:0 0 4px}
+  .rows{display:grid;gap:8px}
+  .row2,.hd2{display:grid;grid-template-columns:3fr 1fr 1fr 262px;gap:10px;align-items:center}
+  .hd2{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);padding:0 2px}
+  .row2 .acts{margin:0}
+  .newrow{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+  .add-cat{margin-top:30px}
+  .add-cat h2{font:600 26px var(--serif);margin:0 0 12px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  #toast.show{opacity:1}
+  #toast.bad{background:#b3261e}
+  @media (max-width:720px){
+    .cathead{grid-template-columns:1fr}
+    .hd2{display:none}
+    .row2{grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:10px}
+    .row2>:first-child{grid-column:1/-1}
+    .row2 .acts{grid-column:1/-1;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="ad">
+
+  <form id="login" class="box" hidden>
+    <h1>Admin login</h1>
+    <p class="hint" style="margin:0">Sie Digitals price editor</p>
+    <label>Username<input id="u" autocomplete="username" required></label>
+    <label>Password<input id="p" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lerr" role="alert"></p>
+    <button class="main" type="submit">Log in</button>
+  </form>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <h1>Price editor</h1>
+      <a class="lnk" href="/services.html" target="_blank" rel="noopener">View site ↗</a>
+      <button type="button" id="out">Log out</button>
+    </div>
+    <p class="hint">Change a name or price, then press <b>Save</b> on that row. Leave a price empty to show <b>Quote</b>. Changes appear on the website right away.</p>
+    <div id="cats"></div>
+
+    <form class="box add-cat" id="newcat">
+      <h2>Add a category</h2>
+      <div class="cathead" style="margin-bottom:0">
+        <div><p class="lbl">Name</p><input name="name" placeholder="e.g. Stickers" maxlength="60" required></div>
+        <div><p class="lbl">Priced</p><input name="unit" placeholder="per design" maxlength="30" required></div>
+        <div><p class="lbl">Short description (optional)</p><input name="description" maxlength="200"></div>
+      </div>
+      <div class="acts" style="margin-bottom:0"><button class="main" type="submit">Add category</button></div>
+    </form>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+};
+
+let tt;
+function toast(msg, bad) {
+  const t = $("#toast");
+  t.textContent = msg; t.className = "show" + (bad ? " bad" : "");
+  clearTimeout(tt); tt = setTimeout(() => (t.className = ""), 2600);
+}
+
+async function api(path, method = "GET", data) {
+  const r = await fetch("/api/admin/" + path, {
+    method,
+    headers: { "Content-Type": "application/json", "X-Requested-With": "sie-admin" },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "login") { showLogin(); throw new Error("Please log in again."); }
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+
+// run an action, show success or the error as a toast
+async function act(fn, okMsg) {
+  try { await fn(); if (okMsg) toast(okMsg); return true; }
+  catch (e) { toast(e.message, true); return false; }
+}
+
+let cats = [];
+async function load() {
+  const r = await fetch("/api/services", { cache: "no-store" });
+  if (!r.ok) throw new Error("Could not load the price list. Is the database connected?");
+  cats = (await r.json()).categories;
+  draw();
+}
+async function reload() { const y = scrollY; await load(); scrollTo(0, y); }
+
+function move(list, i, d) {
+  const j = i + d;
+  if (j < 0 || j >= list.length) return null;
+  const ids = list.map((x) => x.id);
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  return ids;
+}
+
+function draw() {
+  const box = $("#cats");
+  box.textContent = "";
+  cats.forEach((c, ci) => box.append(catCard(c, ci)));
+}
+
+function catCard(c, ci) {
+  const name = h("input", { value: c.name, maxlength: 60, "aria-label": "Category name" });
+  const unit = h("input", { value: c.unit, maxlength: 30, "aria-label": "Priced" });
+  const desc = h("input", { value: c.description, maxlength: 200, "aria-label": "Description" });
+  const reorder = (d) => async () => {
+    const ids = move(cats, ci, d);
+    if (ids && await act(() => api("reorder", "POST", { type: "category", ids }))) reload();
+  };
+
+  const head = h("div", { class: "cathead" },
+    h("div", {}, h("p", { class: "lbl", text: "Category" }), name),
+    h("div", {}, h("p", { class: "lbl", text: "Priced" }), unit),
+    h("div", {}, h("p", { class: "lbl", text: "Description" }), desc));
+
+  const catActs = h("div", { class: "acts" },
+    h("button", { class: "ico", type: "button", title: "Move up", "aria-label": "Move category up", text: "↑", onclick: reorder(-1), ...(ci === 0 ? { disabled: "" } : {}) }),
+    h("button", { class: "ico", type: "button", title: "Move down", "aria-label": "Move category down", text: "↓", onclick: reorder(1), ...(ci === cats.length - 1 ? { disabled: "" } : {}) }),
+    h("button", { type: "button", class: "main", text: "Save category", onclick: () =>
+      act(() => api("categories", "PUT", { id: c.id, name: name.value, unit: unit.value, description: desc.value }), "Category saved") }),
+    h("button", { type: "button", class: "del", text: "Delete category", onclick: async () => {
+      const n = c.items.length;
+      if (!confirm(`Delete "${c.name}"${n ? ` and its ${n} item${n > 1 ? "s" : ""}` : ""}? This cannot be undone.`)) return;
+      if (await act(() => api("categories?id=" + c.id, "DELETE"), "Category deleted")) reload();
+    } }));
+
+  const rows = h("div", { class: "rows" },
+    h("div", { class: "hd2" }, h("span", { text: "Item" }), h("span", { text: "Basic ₱" }), h("span", { text: "Complex ₱" }), h("span")),
+    ...c.items.map((it, ii) => itemRow(c, it, ii)));
+
+  // add a new item to this category
+  const nn = h("input", { placeholder: "New item name", maxlength: 80, "aria-label": "New item name" });
+  const nb = h("input", { placeholder: "Basic", inputmode: "numeric", "aria-label": "Basic price" });
+  const nc = h("input", { placeholder: "Complex", inputmode: "numeric", "aria-label": "Complex price" });
+  const newRow = h("div", { class: "row2 newrow" }, nn, nb, nc,
+    h("div", { class: "acts" }, h("button", { type: "button", class: "main", text: "Add item", onclick: async () => {
+      if (await act(() => api("items", "POST", { category_id: c.id, name: nn.value, basic: nb.value, complex: nc.value }), "Item added")) reload();
+    } })));
+
+  return h("section", { class: "box cat" }, head, catActs, rows, newRow);
+}
+
+function itemRow(c, it, ii) {
+  const name = h("input", { value: it.name, maxlength: 80, "aria-label": "Item name" });
+  const basic = h("input", { value: it.basic ?? "", placeholder: "Quote", inputmode: "numeric", "aria-label": "Basic price" });
+  const cplx = h("input", { value: it.complex ?? "", placeholder: "Quote", inputmode: "numeric", "aria-label": "Complex price" });
+  const reorder = (d) => async () => {
+    const ids = move(c.items, ii, d);
+    if (ids && await act(() => api("reorder", "POST", { type: "item", ids }))) reload();
+  };
+  return h("div", { class: "row2" }, name, basic, cplx,
+    h("div", { class: "acts" },
+      h("button", { class: "ico", type: "button", title: "Move up", "aria-label": "Move item up", text: "↑", onclick: reorder(-1), ...(ii === 0 ? { disabled: "" } : {}) }),
+      h("button", { class: "ico", type: "button", title: "Move down", "aria-label": "Move item down", text: "↓", onclick: reorder(1), ...(ii === c.items.length - 1 ? { disabled: "" } : {}) }),
+      h("button", { type: "button", class: "main", text: "Save", onclick: () =>
+        act(() => api("items", "PUT", { id: it.id, name: name.value, basic: basic.value, complex: cplx.value }), "Saved") }),
+      h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
+        if (!confirm(`Delete "${it.name}"?`)) return;
+        if (await act(() => api("items?id=" + it.id, "DELETE"), "Item deleted")) reload();
+      } })));
+}
+
+$("#newcat").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget, d = Object.fromEntries(new FormData(f));
+  if (await act(() => api("categories", "POST", d), "Category added")) { f.reset(); reload(); }
+});
+
+function showLogin() { $("#app").hidden = true; $("#login").hidden = false; $("#u").focus(); }
+async function showApp() {
+  $("#login").hidden = true; $("#app").hidden = false;
+  try { await load(); } catch (e) { toast(e.message, true); }
+}
+
+$("#login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#lerr").textContent = "";
+  try {
+    await api("login", "POST", { username: $("#u").value, password: $("#p").value });
+    $("#p").value = "";
+    showApp();
+  } catch (err) { $("#lerr").textContent = err.message; }
+});
+
+$("#out").onclick = async () => { await act(() => api("logout", "POST")); showLogin(); };
+
+// already logged in? go straight to the editor
+api("me").then(showApp, showLogin);
+</script>
+</body>
+</html>

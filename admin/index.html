@@ -50,6 +50,19 @@
   #crop .info{font-size:13px;margin:14px 0;min-height:1.3em}
   #crop .info.ok{color:#2e7d32}
   #crop .info.warn{color:#b3261e}
+  dialog.ask{width:min(400px,100% - 32px);overflow:visible;padding:34px 26px 22px;border:1px solid var(--line);border-top:6px solid var(--logo);border-radius:18px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 30px 70px rgba(63,24,35,.35)}
+  dialog.ask::backdrop{background:rgba(63,24,35,.55);backdrop-filter:blur(4px)}
+  dialog.ask[open]{animation:askin .18s ease-out}
+  @keyframes askin{from{opacity:0;translate:0 12px;scale:.97}}
+  @media (prefers-reduced-motion:reduce){dialog.ask[open]{animation:none}}
+  dialog.ask::before{content:"";position:absolute;top:-17px;left:50%;width:86px;height:24px;translate:-50% 0;rotate:-3deg;background:rgba(205,132,143,.55)}
+  dialog.ask h2{font:600 28px/1.15 var(--serif);margin:0 0 8px}
+  dialog.ask p{margin:0 0 22px;font-size:14.5px;color:var(--soft);overflow-wrap:anywhere}
+  dialog.ask form{display:flex;gap:10px;justify-content:center}
+  dialog.ask button{flex:1;font:500 14px Jost,sans-serif;cursor:pointer;border-radius:99px;padding:11px 16px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  dialog.ask button:hover{border-color:var(--rose)}
+  dialog.ask button.yes{background:var(--rose);border-color:var(--rose);color:#fff}
+  dialog.ask button.yes:hover{background:var(--ink);border-color:var(--ink)}
   .tabs2{display:flex;gap:8px;margin:0 0 20px;flex-wrap:wrap}
   .tabs2 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
   .sec{margin:0 0 26px}
@@ -189,6 +202,20 @@ async function api(path, method = "GET", data) {
   return j;
 }
 
+// Themed "are you sure?" pop-up. Resolves true only if the red button is pressed (Esc cancels).
+function ask(title, message, yes = "Delete") {
+  return new Promise((resolve) => {
+    const box = h("dialog", { class: "ask", "aria-labelledby": "ask-t" },
+      h("h2", { id: "ask-t", text: title }), h("p", { text: message }),
+      h("form", { method: "dialog" },
+        h("button", { value: "no", text: "Cancel", autofocus: "" }),
+        h("button", { value: "yes", class: "yes", text: yes })));
+    box.addEventListener("close", () => { box.remove(); resolve(box.returnValue === "yes"); });
+    document.body.append(box);
+    box.showModal();
+  });
+}
+
 // run an action, show success or the error as a toast
 async function act(fn, okMsg) {
   try { await fn(); if (okMsg) toast(okMsg); return true; }
@@ -239,7 +266,7 @@ function catCard(c, ci) {
       act(() => api("categories", "PUT", { id: c.id, name: name.value, description: desc.value }), "Category saved") }),
     h("button", { type: "button", class: "del", text: "Delete category", onclick: async () => {
       const n = c.items.length;
-      if (!confirm(`Delete "${c.name}"${n ? ` and its ${n} item${n > 1 ? "s" : ""}` : ""}? This cannot be undone.`)) return;
+      if (!(await ask("Delete category?", `"${c.name}"${n ? ` and its ${n} item${n > 1 ? "s" : ""}` : ""} will be deleted. This cannot be undone.`))) return;
       if (await act(() => api("categories?id=" + c.id, "DELETE"), "Category deleted")) reload();
     } }));
 
@@ -277,7 +304,7 @@ function itemRow(c, it, ii) {
       h("button", { type: "button", class: "main", text: "Save", onclick: () =>
         act(() => api("items", "PUT", { id: it.id, name: name.value, basic: basic.value, complex: cplx.value, unit: unit.value }), "Saved") }),
       h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
-        if (!confirm(`Delete "${it.name}"?`)) return;
+        if (!(await ask("Delete item?", `"${it.name}" will be deleted. This cannot be undone.`))) return;
         if (await act(() => api("items?id=" + it.id, "DELETE"), "Item deleted")) reload();
       } })));
 }
@@ -491,6 +518,8 @@ main,footer,.sale,dialog{pointer-events:none}
 .ed-x{position:absolute;left:8px;top:8px;width:26px;height:26px;padding:0;border:0;border-radius:99px;background:#3f1823;color:#fff;font:400 17px/1 Jost,sans-serif;cursor:pointer;pointer-events:auto}
 .ed-add{display:block;margin:28px auto 0;font:500 14px Jost,sans-serif;background:#fff;color:#3f1823;border:2px dashed #cd848f;border-radius:99px;padding:10px 22px;cursor:pointer;pointer-events:auto}
 [data-ph]:empty::before{content:attr(data-ph);opacity:.45}
+.fix select{display:block;max-width:100%;margin-top:12px;font:400 12px Jost,sans-serif;color:#3f1823;background:#fff;border:1px solid #cd848f;border-radius:99px;padding:4px 8px;cursor:pointer;pointer-events:auto}
+.fix .ed-x{left:auto;right:8px}
 `;
 
 const frame = $("#site");
@@ -580,6 +609,66 @@ function editHome(w, d) {
     fig.append(btn);
   });
 
+  // "What we can fix for you"
+  const fixBox = q(".fix");
+  let fixValue = () => ({});
+  if (fixBox) {
+    const sec = fixBox.closest("section");
+    sec.hidden = false;
+    const tag = sec.querySelector(".sh .tag");
+    let label = null;
+    if (tag) { label = d.createElement("span"); label.textContent = tag.lastChild.textContent; tag.lastChild.replaceWith(label); }
+    Object.assign(F, { fix_label: label, fix_title: sec.querySelector(".sh h2"), fix_intro: sec.querySelector(".sh h2 + p") });
+    ["fix_label", "fix_title", "fix_intro"].forEach((k) => field(F[k]));
+    const note = field(sec.querySelector(".sh small"));
+
+    const cards = () => [...fixBox.querySelectorAll(":scope > a")];
+    const number = () => {
+      const all = cards();
+      all.forEach((c, i) => (c.querySelector("em").textContent = String(i + 1).padStart(2, "0")));
+      if (/^\d+ common cases?$/.test(clean(note))) note.textContent = all.length + (all.length === 1 ? " common case" : " common cases");
+    };
+    const editable = (card) => {
+      const link = card.getAttribute("href") || "services.html";
+      card.removeAttribute("href"); card.draggable = false; // so clicking the words types instead of following the link
+      const span = card.querySelector("span"), title = span.querySelector("b");
+      const desc = d.createElement("span"); desc.style.display = "block";
+      desc.textContent = [...span.childNodes].filter((n) => n !== title).map((n) => n.textContent).join("");
+      const pick = d.createElement("select");
+      pick.setAttribute("data-ed", ""); pick.setAttribute("aria-label", "Price section this card opens");
+      const options = [["services.html", "Opens: all services"], ...cats.map((c) => ["services.html#" + c.slug, "Opens: " + c.name])];
+      if (!options.some(([v]) => v === link)) options.push([link, "Opens: " + link.split("#").pop()]);
+      options.forEach(([value, text]) => { const o = d.createElement("option"); o.value = value; o.textContent = text; pick.append(o); });
+      pick.value = link;
+      span.replaceChildren(title, desc, pick);
+      field(title).setAttribute("data-ph", "The problem");
+      field(desc).setAttribute("data-ph", "The service that fixes it");
+      const x = d.createElement("button");
+      x.type = "button"; x.className = "ed-x"; x.textContent = "×"; x.title = "Remove this card";
+      x.setAttribute("aria-label", "Remove this card"); x.setAttribute("data-ed", "");
+      x.addEventListener("click", async () => { if (await ask("Remove this card?", "It leaves your site once you press Save homepage.", "Remove")) { card.remove(); number(); } });
+      card.append(x);
+    };
+    cards().forEach(editable);
+    const add = d.createElement("button");
+    add.type = "button"; add.className = "ed-add"; add.textContent = "+ Add problem"; add.setAttribute("data-ed", "");
+    fixBox.after(add);
+    add.addEventListener("click", () => {
+      if (cards().length >= 12) return toast("You can show up to 12 problem cards.", true);
+      const card = d.importNode(w.__fixCard, true);
+      card.setAttribute("href", "services.html");
+      card.querySelector("span").replaceChildren(d.createElement("b"));
+      fixBox.append(card); editable(card); number(); card.querySelector("b").focus();
+    });
+    fixValue = () => ({
+      // an untouched "6 common cases" is saved empty, so it keeps counting the cards
+      fix_note: /^\d+ common cases?$/.test(clean(note)) ? "" : clean(note),
+      fixes: JSON.stringify(cards().map((c) => ({
+        title: clean(c.querySelector("b")), text: clean(c.querySelector("span > span")), link: c.querySelector("select").value,
+      })).filter((r) => r.title)),
+    });
+  }
+
   // "What clients said"
   const box = q(".notes");
   let cardsValue = () => ({});
@@ -604,7 +693,7 @@ function editHome(w, d) {
       const x = d.createElement("button");
       x.type = "button"; x.className = "ed-x"; x.textContent = "×"; x.title = "Remove this review";
       x.setAttribute("aria-label", "Remove this review"); x.setAttribute("data-ed", "");
-      x.addEventListener("click", () => { if (confirm("Remove this review?")) card.remove(); });
+      x.addEventListener("click", async () => { if (await ask("Remove this review?", "It leaves your site once you press Save homepage.", "Remove")) card.remove(); });
       card.append(x);
     };
     box.querySelectorAll("blockquote").forEach(editable);
@@ -623,6 +712,7 @@ function editHome(w, d) {
   saveHandler = () => act(() => api("settings", "PUT", { values: {
     ...Object.fromEntries(Object.entries(F).filter(([, el]) => el).map(([k, el]) => [k, clean(el).replace(/[ \t]*\n[ \t]*/g, "\n")])),
     hero1_image: imgs[1], hero2_image: imgs[2],
+    ...fixValue(),
     ...cardsValue(),
     // an untouched number is saved empty, so it keeps counting from the price list
     ...Object.fromEntries(stats.flatMap(({ num, label }, i) => [
@@ -665,7 +755,7 @@ function editWork(w) {
   const text = h("textarea", { maxlength: 300, placeholder: "Short description (optional)", "aria-label": "Description", text: isNew ? "" : w.text });
   const feat = h("input", { type: "checkbox", ...(!isNew && w.featured ? { checked: "" } : {}) });
   const close = () => { overlay.remove(); removeEventListener("keydown", onKey); };
-  const onKey = (e) => { if (e.key === "Escape" && !$("#crop")) close(); };
+  const onKey = (e) => { if (e.key === "Escape" && !$("#crop") && !$(".ask")) close(); };
   const shift = (d) => async () => {
     const ids = move(W.works, i, d);
     if (ids && await act(() => api("reorder", "POST", { type: "work", ids }))) { close(); reloadWork(); }
@@ -681,7 +771,7 @@ function editWork(w) {
           h("button", { type: "button", class: "ico", title: "Move earlier", "aria-label": "Move earlier", text: "←", onclick: shift(-1), ...(i === 0 ? { disabled: "" } : {}) }),
           h("button", { type: "button", class: "ico", title: "Move later", "aria-label": "Move later", text: "→", onclick: shift(1), ...(i === W.works.length - 1 ? { disabled: "" } : {}) }),
           h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
-            if (!confirm(`Delete "${w.title}"?`)) return;
+            if (!(await ask("Delete this piece?", `"${w.title}" will be removed from your portfolio. This cannot be undone.`))) return;
             if (await act(() => api("works?id=" + w.id, "DELETE"), "Deleted")) { close(); reloadWork(); }
           } })]),
         h("span", { class: "gap" }),

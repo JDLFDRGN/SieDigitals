@@ -21,6 +21,22 @@ const RULES = {
     [`stat${n}_num`, (v) => text(v, 10, `Number ${n}`, false)],
     [`stat${n}_label`, (v) => text(v, 40, `Label ${n}`, false)],
   ])),
+  // "What we can fix for you"
+  fix_label: (v) => text(v, 30, "Problems label", false),
+  fix_note: (v) => text(v, 40, "Problems note", false),
+  fix_title: (v) => text(v, 60, "Problems title", false),
+  fix_intro: (v) => text(v, 200, "Problems intro", false),
+  fixes: (v) => {
+    let list;
+    try { list = JSON.parse(v); } catch {}
+    if (!Array.isArray(list)) throw new Invalid("Problem cards could not be read.");
+    if (list.length > 12) throw new Invalid("You can show up to 12 problem cards.");
+    return JSON.stringify(list.map((r) => {
+      const link = String(r?.link ?? "");
+      if (!/^services\.html(#[a-z0-9-]{1,80})?$/.test(link)) throw new Invalid("A problem card has a link that is not valid.");
+      return { title: text(r?.title, 100, "Problem"), text: text(r?.text, 160, "Solution", false), link };
+    }));
+  },
   // "What clients said"
   reviews_label: (v) => text(v, 30, "Reviews label", false),
   reviews_note: (v) => text(v, 40, "Reviews note", false),

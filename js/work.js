@@ -83,6 +83,38 @@
     sec.hidden = !list.length;
   }
 
+  // "What we can fix for you": heading text and the problem cards
+  function fixes(s) {
+    const box = $(".fix");
+    if (!box) return;
+    const sec = box.closest("section");
+    const tag = $(".sh .tag", sec);
+    if (tag && s.fix_label) tag.lastChild.textContent = s.fix_label;
+    const put = (sel, v) => { const n = $(sel, sec); if (n && v) n.textContent = v; };
+    put(".sh h2", s.fix_title);
+    put(".sh h2 + p", s.fix_intro);
+    const cards = [...box.querySelectorAll(":scope > a")];
+    // the admin page copies this card when a problem is added
+    const blank = cards[0].cloneNode(true);
+    blank.classList.remove("wait"); blank.style.transitionDelay = "";
+    window.__fixCard = blank;
+    let list;
+    try { list = JSON.parse(s.fixes); } catch {}
+    if (Array.isArray(list)) {
+      list.forEach((r, i) => {
+        const card = cards[i] || box.appendChild(blank.cloneNode(true));
+        card.setAttribute("href", r.link);
+        $("em", card).textContent = String(i + 1).padStart(2, "0");
+        $("span", card).replaceChildren(el("b", { text: r.title }), r.text);
+      });
+      cards.slice(list.length).forEach((c) => c.remove());
+      sec.hidden = !list.length;
+    }
+    // the small count follows the number of cards unless other words were saved
+    const n = box.querySelectorAll(":scope > a").length;
+    put(".sh small", s.fix_note || n + (n === 1 ? " common case" : " common cases"));
+  }
+
   function featured(works, s) {
     const sec = $('[data-sec="Work"]');
     const list = $(".index");
@@ -134,7 +166,7 @@
     .then((d) => {
       if (!d || !Array.isArray(d.works)) throw new Error("bad data");
       const s = d.settings || {};
-      hero(s); reviews(s); featured(d.works, s); portfolio(d.works, s);
+      hero(s); fixes(s); reviews(s); featured(d.works, s); portfolio(d.works, s);
       // wait for the price list first, so its counts don't overwrite the numbers set in the admin page
       return Promise.resolve(window.sieReady).then(() => {
         stats(s);

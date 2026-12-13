@@ -416,6 +416,7 @@ main,footer,.sale,dialog{pointer-events:none}
 .fix .ed-x{left:auto;right:8px}
 .ed-li{margin-left:auto;width:20px;height:20px;padding:0;border:0;border-radius:99px;background:#3f1823;color:#fff;font:400 14px/1 Jost,sans-serif;cursor:pointer;pointer-events:auto;flex:none}
 .nook li>span{min-width:6ch}
+figcaption [contenteditable]{margin-bottom:10px}
 figcaption .ed-add{margin:14px 0 0;padding:7px 16px;font-size:13px}
 .index+.ed-add{margin:14px 12px 0 0;display:inline-block}
 .ed-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -518,6 +519,7 @@ function editHome(w, d) {
   // "Featured work"
   const list = q(".index");
   let featuredValue = () => ({});
+  let savePieces = async () => {};
   if (list) {
     const sec = list.closest("section");
     sec.hidden = false;
@@ -541,12 +543,43 @@ function editHome(w, d) {
       if (/^(\d+ featured)?$/.test(clean(note))) note.textContent = n ? n + " featured" : "";
     };
     const shownId = () => list.querySelector("button.on")?.dataset.id;
-    const shown = () => W.works.find((x) => String(x.id) === shownId());
+    // words typed under the big picture, kept per piece until Save homepage is pressed
+    const edits = {};
+    const shown = () => { const x = W.works.find((v) => String(v.id) === shownId()); return x && { ...x, ...edits[x.id] }; };
+    const show = (b) => { // copy unsaved words onto a list button, so switching between pieces keeps them
+      const e = edits[b.dataset.id];
+      if (!e) return;
+      Object.assign(b.dataset, { title: e.title, kind: e.category, text: e.text });
+      b.querySelector("b").textContent = e.title; b.querySelector("small").textContent = e.category;
+    };
+    const caption = { category: sec.querySelector("#fkind"), title: sec.querySelector("#ftitle"), text: sec.querySelector("#ftext") };
+    Object.entries(caption).forEach(([key, el]) => {
+      field(el).setAttribute("data-ph", { category: "Category", title: "Title", text: "Short description" }[key]);
+      el.style.display = "block";
+      el.addEventListener("input", () => {
+        const id = shownId();
+        if (!id) return;
+        edits[id] = Object.fromEntries(Object.entries(caption).map(([k, c]) => [k, clean(c)]));
+        show(list.querySelector("button.on"));
+      });
+    });
+    savePieces = async () => {
+      for (const id of Object.keys(edits)) {
+        const x = W.works.find((v) => String(v.id) === id);
+        if (x) {
+          const piece = { ...x, ...edits[id] };
+          await api("works", "PUT", { id: x.id, title: piece.title, category: piece.category, text: piece.text, image: piece.image, featured: piece.featured });
+          Object.assign(x, edits[id]);
+        }
+        delete edits[id];
+      }
+    };
     // redraw only the pieces, so words typed but not saved yet stay; keep the same one in the preview
     const done = async () => {
       const keep = shownId();
       try { await loadWork(); } catch (e) { toast(e.message, true); return; }
       w.sieDrawFeatured(W.works); mark();
+      list.querySelectorAll("button").forEach(show);
       list.querySelector(`button[data-id="${keep}"]`)?.click();
     };
     const button = (text, run) => {
@@ -557,7 +590,7 @@ function editHome(w, d) {
     };
     sec.querySelector("figcaption").append(button("Edit this piece ✎", () => {
       const item = shown();
-      if (item) editWork(item, { done, featuredOnly: true });
+      if (item) editWork(item, { done, featuredOnly: true, saved: () => delete edits[item.id] });
     }));
     // the big picture can be changed directly; it is the same picture as in the Portfolio
     const changeImage = async (e) => {
@@ -565,7 +598,7 @@ function editHome(w, d) {
       const item = shown();
       if (!item) return;
       const r = await pickPicture({});
-      if (r && await act(() => api("works", "PUT", { id: item.id, title: item.title, category: item.category, text: item.text, image: r.url, featured: item.featured }), "Picture changed")) await done();
+      if (r && await act(() => api("works", "PUT", { id: item.id, title: item.title, category: item.category, text: item.text, image: r.url, featured: item.featured }), "Picture changed")) { delete edits[item.id]; await done(); }
     };
     const shot = sec.querySelector(".shot");
     const up = d.createElement("button"); up.type = "button"; up.className = "ed-up"; up.textContent = "Change image"; up.setAttribute("data-ed", "");
@@ -713,7 +746,9 @@ function editHome(w, d) {
       .filter((r) => r.text)) });
   }
 
-  saveHandler = () => act(() => api("settings", "PUT", { values: {
+  saveHandler = () => act(async () => {
+    await savePieces();
+    await api("settings", "PUT", { values: {
     ...Object.fromEntries(Object.entries(F).filter(([, el]) => el).map(([k, el]) => [k, clean(el).replace(/[ \t]*\n[ \t]*/g, "\n")])),
     hero1_image: imgs[1], hero2_image: imgs[2],
     ...featuredValue(),
@@ -726,7 +761,8 @@ function editHome(w, d) {
       [`stat${i + 1}_label`, clean(label)],
     ])),
     ...(caps[1] ? { hero1_caption: clean(caps[1]) } : {}), ...(caps[2] ? { hero2_caption: clean(caps[2]) } : {}),
-  } }), "Homepage saved");
+    } });
+  }, "Homepage saved");
   setBar("Home", "Click any text to change it. Click a picture to replace it. Then press Save homepage.", true);
 }
 
@@ -895,7 +931,7 @@ function editWork(w, opts = {}) {
         h("button", { type: "button", text: "Cancel", onclick: close }),
         h("button", { type: "button", class: "main", text: isNew ? "Add item" : "Save", onclick: async () => {
           const ok = await act(() => isNew ? api("works", "POST", data()) : api("works", "PUT", { id: w.id, ...data() }), isNew ? "Item added" : "Saved");
-          if (ok) { close(); done(); }
+          if (ok) { opts.saved?.(); close(); done(); }
         } }))));
   $(".ad").append(overlay); addEventListener("keydown", onKey);
   title.focus();

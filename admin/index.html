@@ -414,6 +414,10 @@ main,footer,.sale,dialog{pointer-events:none}
 [data-ph]:empty::before{content:attr(data-ph);opacity:.45}
 .fix select{display:block;max-width:100%;margin-top:12px;font:400 12px Jost,sans-serif;color:#3f1823;background:#fff;border:1px solid #cd848f;border-radius:99px;padding:4px 8px;cursor:pointer;pointer-events:auto}
 .fix .ed-x{left:auto;right:8px}
+.ed-li{margin-left:auto;width:20px;height:20px;padding:0;border:0;border-radius:99px;background:#3f1823;color:#fff;font:400 14px/1 Jost,sans-serif;cursor:pointer;pointer-events:auto;flex:none}
+.nook li>span{min-width:6ch}
+figcaption .ed-add{margin:14px 0 0;padding:7px 16px;font-size:13px}
+.index+.ed-add{margin:14px 12px 0 0;display:inline-block}
 .ed-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .ed-row .ed-add{margin:0;padding:7px 16px;font-size:13px}
 .sheet tbody tr[data-ed]{cursor:pointer}
@@ -473,14 +477,15 @@ function editHome(w, d) {
   const live = q(".hero .strip .live");
   let open = null;
   if (live && live.lastChild) { open = d.createElement("span"); open.textContent = live.lastChild.textContent; live.lastChild.replaceWith(open); }
-  // the sticky note: keep the tape, make the words one editable block
-  const memo = q(".hero .memo");
-  let memoTxt = null;
-  if (memo) {
+  // a sticky note: keep the tape, make the words one editable block
+  const memoBlock = (memo) => {
+    if (!memo) return null;
     const text = [...memo.childNodes].filter((n) => n.nodeName !== "I").map((n) => (n.nodeName === "BR" ? "\n" : n.textContent)).join("");
     [...memo.childNodes].forEach((n) => { if (n.nodeName !== "I") n.remove(); });
-    memoTxt = d.createElement("span"); memoTxt.style.cssText = "display:block;white-space:pre-line"; memoTxt.textContent = text; memo.append(memoTxt);
-  }
+    const span = d.createElement("span"); span.style.cssText = "display:block;white-space:pre-line"; span.textContent = text; memo.append(span);
+    return span;
+  };
+  const memoTxt = memoBlock(q(".hero .memo"));
   const F = {
     hero_open: open, hero_studio: q(".hero .strip > span:nth-child(2)"), hero_place: q(".hero .strip > span:nth-child(4)"),
     hero_line1: q(".hero h1 > span"), hero_mark: q(".hero h1 .mark"), hero_lead: q(".hero .lead"),
@@ -509,6 +514,86 @@ function editHome(w, d) {
     btn.addEventListener("click", go); img.addEventListener("click", go); img.setAttribute("data-ed", ""); img.style.cursor = "pointer";
     fig.append(btn);
   });
+
+  // "Featured work"
+  const list = q(".index");
+  let featuredValue = () => ({});
+  if (list) {
+    const sec = list.closest("section");
+    sec.hidden = false;
+    const tag = sec.querySelector(".sh .tag");
+    let label = null;
+    if (tag) { label = d.createElement("span"); label.textContent = tag.lastChild.textContent; tag.lastChild.replaceWith(label); }
+    Object.assign(F, {
+      featured_label: label, featured_title: sec.querySelector(".sh h2"),
+      featured_intro: sec.querySelector(".sh h2 + p"), featured_btn: sec.querySelector(".btn.alt"),
+    });
+    ["featured_label", "featured_title", "featured_intro", "featured_btn"].forEach((k) => field(F[k]));
+    F.featured_btn.draggable = false;
+    const note = field(sec.querySelector(".sh small"));
+    note.setAttribute("data-ph", "Small note");
+
+    const frameFig = sec.querySelector(".frame");
+    const mark = () => {
+      list.querySelectorAll("button").forEach((b) => b.setAttribute("data-ed", ""));
+      const n = W.works.filter((x) => x.featured).length;
+      frameFig.hidden = !n;
+      if (/^(\d+ featured)?$/.test(clean(note))) note.textContent = n ? n + " featured" : "";
+    };
+    // redraw only the pieces, so words typed but not saved yet stay
+    const done = async () => {
+      try { await loadWork(); } catch (e) { toast(e.message, true); return; }
+      w.sieDrawFeatured(W.works); mark();
+    };
+    const button = (text, run) => {
+      const b = d.createElement("button");
+      b.type = "button"; b.className = "ed-add"; b.textContent = text; b.setAttribute("data-ed", "");
+      b.addEventListener("click", run);
+      return b;
+    };
+    sec.querySelector("figcaption").append(button("Edit this piece ✎", () => {
+      const id = list.querySelector("button.on")?.dataset.id;
+      const item = W.works.find((x) => String(x.id) === id);
+      if (item) editWork(item, { done, featuredOnly: true });
+    }));
+    list.after(button("+ Add piece", () => editWork(null, { done, featuredOnly: true })));
+    mark();
+    // an untouched "5 featured" is saved empty, so it keeps counting the pieces
+    featuredValue = () => ({ featured_note: /^\d+ featured$/.test(clean(note)) ? "" : clean(note) });
+  }
+
+  // "Ready when your deadline is" and the "What we design" card
+  const start = q('[data-sec="Start"]');
+  let nookValue = () => ({});
+  const ul = start && start.querySelector(".nook .card ul");
+  if (ul) {
+    Object.assign(F, {
+      closing_title: start.querySelector("h2"), closing_intro: start.querySelector("h2 + p"),
+      nook_title: start.querySelector(".nook h4"), nook_memo: memoBlock(start.querySelector(".nook .memo")),
+    });
+    ["closing_title", "closing_intro", "nook_title", "nook_memo"].forEach((k) => field(F[k], k === "nook_memo"));
+    const nook = start.querySelector(".nook");
+    nook.removeAttribute("aria-hidden");
+    const editable = (li) => {
+      const span = d.createElement("span"); span.textContent = li.textContent; li.textContent = ""; li.append(span);
+      field(span).setAttribute("data-ph", "New line");
+      const x = d.createElement("button");
+      x.type = "button"; x.className = "ed-li"; x.textContent = "×"; x.title = "Remove this line";
+      x.setAttribute("aria-label", "Remove this line"); x.setAttribute("data-ed", "");
+      x.addEventListener("click", async () => { if (await ask("Remove this line?", "It leaves your site once you press Save homepage.", "Remove")) li.remove(); });
+      li.append(x);
+    };
+    ul.querySelectorAll("li").forEach(editable);
+    const add = d.createElement("button");
+    add.type = "button"; add.className = "ed-add"; add.textContent = "+ Add line"; add.setAttribute("data-ed", "");
+    nook.after(add);
+    add.style.cssText = "grid-column:2;justify-self:center;margin:0";
+    add.addEventListener("click", () => {
+      if (ul.children.length >= 5) return toast("The card fits up to 5 lines.", true);
+      const li = d.createElement("li"); ul.append(li); editable(li); li.querySelector("span").focus();
+    });
+    nookValue = () => ({ nook_items: JSON.stringify([...ul.querySelectorAll("li > span")].map(clean).filter(Boolean)) });
+  }
 
   // "What we can fix for you"
   const fixBox = q(".fix");
@@ -613,6 +698,8 @@ function editHome(w, d) {
   saveHandler = () => act(() => api("settings", "PUT", { values: {
     ...Object.fromEntries(Object.entries(F).filter(([, el]) => el).map(([k, el]) => [k, clean(el).replace(/[ \t]*\n[ \t]*/g, "\n")])),
     hero1_image: imgs[1], hero2_image: imgs[2],
+    ...featuredValue(),
+    ...nookValue(),
     ...fixValue(),
     ...cardsValue(),
     // an untouched number is saved empty, so it keeps counting from the price list
@@ -754,18 +841,23 @@ function editCategory(ci, done) {
 }
 
 // Edit one portfolio piece (w), or add a new one (w = null), in a pop-up.
-function editWork(w) {
-  const isNew = !w, i = isNew ? -1 : W.works.findIndex((x) => x.id === w.id);
+// opts.done redraws after a change, opts.featuredOnly moves among homepage pieces only.
+function editWork(w, opts = {}) {
+  const isNew = !w, done = opts.done || reloadWork;
+  const list = opts.featuredOnly ? W.works.filter((x) => x.featured) : W.works;
+  const i = isNew ? -1 : list.findIndex((x) => x.id === w.id);
   const pic = imgField(isNew ? "" : w.image);
   const title = h("input", { value: isNew ? "" : w.title, placeholder: "Title, e.g. Class schedule wallpapers", maxlength: 80, "aria-label": "Title" });
   const cat = h("input", { value: isNew ? "" : w.category, placeholder: "Category, e.g. Wallpaper", maxlength: 40, list: "cats-list", "aria-label": "Category" });
   const text = h("textarea", { maxlength: 300, placeholder: "Short description (optional)", "aria-label": "Description", text: isNew ? "" : w.text });
-  const feat = h("input", { type: "checkbox", ...(!isNew && w.featured ? { checked: "" } : {}) });
+  const feat = h("input", { type: "checkbox", ...((isNew ? opts.featuredOnly : w.featured) ? { checked: "" } : {}) });
   const close = () => { overlay.remove(); removeEventListener("keydown", onKey); };
   const onKey = (e) => { if (e.key === "Escape" && !$("#crop") && !$(".ask")) close(); };
   const shift = (d) => async () => {
-    const ids = move(W.works, i, d);
-    if (ids && await act(() => api("reorder", "POST", { type: "work", ids }))) { close(); reloadWork(); }
+    const other = list[i + d];
+    if (!other) return;
+    const ids = W.works.map((x) => (x.id === w.id ? other.id : x.id === other.id ? w.id : x.id));
+    if (await act(() => api("reorder", "POST", { type: "work", ids }))) { close(); done(); }
   };
   const data = () => ({ title: title.value, category: cat.value, text: text.value, image: pic.value, featured: feat.checked });
   const overlay = h("div", { id: "edit", role: "dialog", "aria-modal": "true", "aria-label": isNew ? "Add item" : "Edit item" },
@@ -776,16 +868,16 @@ function editWork(w) {
       h("div", { class: "acts" },
         ...(isNew ? [] : [
           h("button", { type: "button", class: "ico", title: "Move earlier", "aria-label": "Move earlier", text: "←", onclick: shift(-1), ...(i === 0 ? { disabled: "" } : {}) }),
-          h("button", { type: "button", class: "ico", title: "Move later", "aria-label": "Move later", text: "→", onclick: shift(1), ...(i === W.works.length - 1 ? { disabled: "" } : {}) }),
+          h("button", { type: "button", class: "ico", title: "Move later", "aria-label": "Move later", text: "→", onclick: shift(1), ...(i === list.length - 1 ? { disabled: "" } : {}) }),
           h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
             if (!(await ask("Delete this piece?", `"${w.title}" will be removed from your portfolio. This cannot be undone.`))) return;
-            if (await act(() => api("works?id=" + w.id, "DELETE"), "Deleted")) { close(); reloadWork(); }
+            if (await act(() => api("works?id=" + w.id, "DELETE"), "Deleted")) { close(); done(); }
           } })]),
         h("span", { class: "gap" }),
         h("button", { type: "button", text: "Cancel", onclick: close }),
         h("button", { type: "button", class: "main", text: isNew ? "Add item" : "Save", onclick: async () => {
           const ok = await act(() => isNew ? api("works", "POST", data()) : api("works", "PUT", { id: w.id, ...data() }), isNew ? "Item added" : "Saved");
-          if (ok) { close(); reloadWork(); }
+          if (ok) { close(); done(); }
         } }))));
   $(".ad").append(overlay); addEventListener("keydown", onKey);
   title.focus();

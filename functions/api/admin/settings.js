@@ -21,6 +21,21 @@ const RULES = {
     [`stat${n}_num`, (v) => text(v, 10, `Number ${n}`, false)],
     [`stat${n}_label`, (v) => text(v, 40, `Label ${n}`, false)],
   ])),
+  // featured work and the closing section
+  featured_label: (v) => text(v, 30, "Featured label", false),
+  featured_note: (v) => text(v, 40, "Featured note", false),
+  featured_btn: (v) => text(v, 40, "View all button", false),
+  closing_title: (v) => text(v, 60, "Closing title", false),
+  closing_intro: (v) => text(v, 200, "Closing intro", false),
+  nook_title: (v) => text(v, 24, "Card title", false),
+  nook_memo: (v) => text(v, 60, "Card sticky note", false),
+  nook_items: (v) => {
+    let list;
+    try { list = JSON.parse(v); } catch {}
+    if (!Array.isArray(list)) throw new Invalid("The design list could not be read.");
+    if (list.length > 5) throw new Invalid("The design list can hold up to 5 lines.");
+    return JSON.stringify(list.map((t) => text(t, 20, "Design list line")));
+  },
   // "What we can fix for you"
   fix_label: (v) => text(v, 30, "Problems label", false),
   fix_note: (v) => text(v, 40, "Problems note", false),

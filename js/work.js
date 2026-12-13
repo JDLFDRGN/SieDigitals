@@ -115,25 +115,58 @@
     put(".sh small", s.fix_note || n + (n === 1 ? " common case" : " common cases"));
   }
 
+  // the "Ready when your deadline is" section and its "What we design" collage
+  function closing(s) {
+    const sec = $('[data-sec="Start"]');
+    if (!sec) return;
+    const put = (sel, v) => { const n = $(sel, sec); if (n && v) n.textContent = v; };
+    put("h2", s.closing_title);
+    put("h2 + p", s.closing_intro);
+    put(".nook h4", s.nook_title);
+    const memo = $(".nook .memo", sec);
+    if (memo && s.nook_memo) {
+      [...memo.childNodes].forEach((n) => { if (n.nodeName !== "I") n.remove(); });
+      s.nook_memo.split("\n").forEach((line, i) => { if (i) memo.append(document.createElement("br")); memo.append(line); });
+    }
+    let list;
+    try { list = JSON.parse(s.nook_items); } catch {}
+    const ul = $(".nook .card ul", sec);
+    if (ul && Array.isArray(list)) ul.replaceChildren(...list.map((t) => el("li", { text: t })));
+  }
+
   function featured(works, s) {
     const sec = $('[data-sec="Work"]');
     const list = $(".index");
     if (!sec || !list) return;
+    const tag = $(".sh .tag", sec);
+    if (tag && s.featured_label) tag.lastChild.textContent = s.featured_label;
     setText('[data-sec="Work"] .sh h2', s.featured_title);
     setText('[data-sec="Work"] .sh h2 + p', s.featured_intro);
+    setText('[data-sec="Work"] .btn.alt', s.featured_btn);
+    featuredList(works);
+    // the small count follows the pieces unless other words were saved
+    const n = works.filter((w) => w.featured).length;
+    setText('[data-sec="Work"] .sh small', s.featured_note || (n ? n + " featured" : ""));
+  }
+
+  // also used by the admin page to redraw just the pieces after a change
+  window.sieDrawFeatured = featuredList;
+  function featuredList(works) {
+    const sec = $('[data-sec="Work"]');
+    const list = $(".index");
+    if (!sec || !list) return;
     const f = works.filter((w) => w.featured);
-    if (!f.length) { sec.hidden = true; return; }
-    sec.hidden = false;
-    setText('[data-sec="Work"] .sh small', f.length + " featured");
+    sec.hidden = !f.length;
     list.textContent = "";
     f.forEach((w, n) =>
       list.append(el("li", {}, el("button", {
-        type: "button", "data-img": abs(w.image), "data-title": w.title, "data-text": w.text, "data-kind": w.category,
+        type: "button", "data-id": String(w.id), "data-img": abs(w.image), "data-title": w.title, "data-text": w.text, "data-kind": w.category,
         ...(n === 0 ? { class: "on" } : {}),
       }, el("em", { text: String(n + 1).padStart(2, "0") }),
         el("span", {}, el("b", { text: w.title }), el("small", { text: w.category })),
         el("i", { text: "↗" })))));
     const first = f[0];
+    if (!first) return;
     $("#fimg").src = abs(first.image); $("#fimg").alt = first.title;
     $("#ftitle").textContent = first.title; $("#ftext").textContent = first.text; $("#fkind").textContent = first.category;
   }
@@ -166,7 +199,7 @@
     .then((d) => {
       if (!d || !Array.isArray(d.works)) throw new Error("bad data");
       const s = d.settings || {};
-      hero(s); fixes(s); reviews(s); featured(d.works, s); portfolio(d.works, s);
+      hero(s); fixes(s); reviews(s); closing(s); featured(d.works, s); portfolio(d.works, s);
       // wait for the price list first, so its counts don't overwrite the numbers set in the admin page
       return Promise.resolve(window.sieReady).then(() => {
         stats(s);

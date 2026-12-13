@@ -1,0 +1,83 @@
+// Loads portfolio pieces, homepage pictures and headings from /api/work (set in the admin page).
+// If the request fails (offline, local preview, no database yet) the pictures and text already
+// written in the HTML stay on the page, so the site never ends up empty.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, props = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else e.setAttribute(k, v);
+    }
+    e.append(...kids);
+    return e;
+  };
+  const abs = (u) => (/^(\/|https?:)/.test(u) ? u : "/" + u);
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "other";
+  const setText = (sel, v) => { const n = $(sel); if (n && v != null && v !== "") n.textContent = v; };
+
+  function hero(s) {
+    [["p1", "hero1"], ["p2", "hero2"]].forEach(([cls, k]) => {
+      const fig = $(".polaroid." + cls);
+      if (!fig) return;
+      if (s[k + "_image"]) fig.querySelector("img").src = abs(s[k + "_image"]);
+      if (s[k + "_caption"]) fig.querySelector("figcaption").textContent = s[k + "_caption"];
+    });
+  }
+
+  function featured(works, s) {
+    const sec = $('[data-sec="Work"]');
+    const list = $(".index");
+    if (!sec || !list) return;
+    setText('[data-sec="Work"] .sh h2', s.featured_title);
+    setText('[data-sec="Work"] .sh h2 + p', s.featured_intro);
+    const f = works.filter((w) => w.featured);
+    if (!f.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    setText('[data-sec="Work"] .sh small', f.length + " featured");
+    list.textContent = "";
+    f.forEach((w, n) =>
+      list.append(el("li", {}, el("button", {
+        type: "button", "data-img": abs(w.image), "data-title": w.title, "data-text": w.text, "data-kind": w.category,
+        ...(n === 0 ? { class: "on" } : {}),
+      }, el("em", { text: String(n + 1).padStart(2, "0") }),
+        el("span", {}, el("b", { text: w.title }), el("small", { text: w.category })),
+        el("i", { text: "↗" })))));
+    const first = f[0];
+    $("#fimg").src = abs(first.image); $("#fimg").alt = first.title;
+    $("#ftitle").textContent = first.title; $("#ftext").textContent = first.text; $("#fkind").textContent = first.category;
+  }
+
+  function portfolio(works, s) {
+    const gal = $(".gallery");
+    if (!gal) return;
+    setText(".phead h1", s.portfolio_title);
+    setText(".phead h1 + p", s.portfolio_intro);
+    setText(".phead small", works.length + (works.length === 1 ? " piece" : " pieces"));
+    const cats = [...new Map(works.map((w) => [slug(w.category), w.category])).entries()];
+    const chips = $('.chips[data-group="work"]');
+    if (chips) {
+      chips.textContent = "";
+      chips.append(el("button", { type: "button", "data-filter": "all", class: "on" }, "All ", el("sup", { text: String(works.length) })));
+      cats.forEach(([k, name]) =>
+        chips.append(el("button", { type: "button", "data-filter": k }, name + " ",
+          el("sup", { text: String(works.filter((w) => slug(w.category) === k).length) }))));
+    }
+    gal.textContent = "";
+    if (!works.length) { gal.append(el("p", { text: "New work is on its way." })); return; }
+    works.forEach((w) =>
+      gal.append(el("button", { type: "button", class: "tile", "data-cat": slug(w.category), "data-full": abs(w.image), "data-cap": w.title },
+        el("span", { class: "ph" }, el("img", { src: abs(w.image), alt: w.title, loading: "lazy" })),
+        el("small", { text: w.category }), el("b", { text: w.title }), el("span", { text: "View ↗" }))));
+  }
+
+  fetch("/api/work", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no data"))))
+    .then((d) => {
+      if (!d || !Array.isArray(d.works)) throw new Error("bad data");
+      const s = d.settings || {};
+      hero(s); featured(d.works, s); portfolio(d.works, s);
+    })
+    .catch(() => {});
+})();

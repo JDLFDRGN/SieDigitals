@@ -22,11 +22,11 @@ function copy(area,btn){const label=btn.textContent,done=t=>{btn.textContent=t;s
   navigator.clipboard?navigator.clipboard.writeText(area.value).then(()=>done("Copied"),fallback):fallback();}
 
 // featured work: pick a title to preview it
-$$(".index button").forEach(b=>b.onclick=()=>{$$(".index button").forEach(x=>x.classList.toggle("on",x===b));
+document.addEventListener("click",e=>{const b=e.target.closest(".index button");if(!b)return;$$(".index button").forEach(x=>x.classList.toggle("on",x===b));
   const d=b.dataset;$("#fimg").src=d.img;$("#fimg").alt=d.title;$("#ftitle").textContent=d.title;$("#ftext").textContent=d.text;$("#fkind").textContent=d.kind});
 
 // filter chips
-$$(".chips button").forEach(b=>b.onclick=()=>{const g=b.parentElement;[...g.children].forEach(x=>x.classList.toggle("on",x===b));
+document.addEventListener("click",e=>{const b=e.target.closest(".chips button");if(!b)return;const g=b.parentElement;[...g.children].forEach(x=>x.classList.toggle("on",x===b));
   g.parentElement.querySelectorAll("[data-cat]").forEach(el=>el.hidden=b.dataset.filter!=="all"&&el.dataset.cat!==b.dataset.filter)});
 
 // open the price row a link points to
@@ -37,7 +37,7 @@ addEventListener("hashchange",openHash);openHash();
 const box=$("#box");
 if(box){let i=0,list=[];
   const show=n=>{i=(n+list.length)%list.length;const t=list[i];box.querySelector("img").src=t.dataset.full;box.querySelector("img").alt=t.dataset.cap;box.querySelector("p").textContent=t.dataset.cap};
-  $$(".tile").forEach(t=>t.onclick=()=>{list=$$(".tile").filter(x=>!x.hidden);show(list.indexOf(t));box.showModal()});
+  document.addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;list=$$(".tile").filter(x=>!x.hidden);show(list.indexOf(t));box.showModal()});
   $("[data-prev]").onclick=()=>show(i-1);$("[data-next]").onclick=()=>show(i+1);$("[data-close]").onclick=()=>box.close();
   box.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")show(i-1);if(e.key==="ArrowRight")show(i+1)});
 }

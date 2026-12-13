@@ -47,20 +47,24 @@ if($("#tplcopy"))$("#tplcopy").onclick=e=>{const a=$("#tplsrc");a.value=$("#tpl"
 // order form: the list of services is remembered between visits
 if($("#slip"))(window.sieReady||Promise.resolve()).then(()=>{
   let order=[];
-  try{const saved=JSON.parse(localStorage.getItem("sie-order"));if(Array.isArray(saved))order=saved}catch(e){}
+  try{const saved=JSON.parse(localStorage.getItem("sie-order"));if(Array.isArray(saved))order=saved.filter(o=>o&&"lo" in o)}catch(e){}
   const draw=()=>{
     try{localStorage.setItem("sie-order",JSON.stringify(order))}catch(e){}
     const s=$("#slip");s.textContent="";
-    let sum=0,ask=false,off=0;const promo=saleOn();
+    let lo=0,hi=0,offLo=0,offHi=0,ask=false;const promo=saleOn();
     order.forEach((o,n)=>{const li=document.createElement("li"),sp=document.createElement("span"),q=document.createElement("input"),x=document.createElement("button");
       sp.textContent=o.name;q.type="number";q.min=1;q.value=o.q;q.setAttribute("aria-label","Quantity of "+o.name);
       q.onchange=()=>{o.q=Math.max(1,parseInt(q.value)||1);draw()};
       x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove "+o.name);x.onclick=()=>{order.splice(n,1);draw()};
       li.append(sp,q,x);s.append(li);
-      if(o.price===""){ask=true}else{sum+=o.price*o.q;if(promo)off+=o.price*o.q*(o.name.endsWith("(complex)")?.15:.12)}});
+      if(o.lo===""){ask=true;return}
+      const top=o.hi===""?o.lo:o.hi;if(o.hi==="")ask=true;
+      lo+=o.lo*o.q;hi+=top*o.q;
+      if(promo){offLo+=o.lo*o.q*.12;offHi+=top*o.q*(top===o.lo?.12:.15)}});
     if(!order.length){s.innerHTML="<li>Nothing yet. Tap a price to add it.</li>";$("#total").textContent="";$("#msg").value="";return}
     const peso=v=>{const r=Math.round(v*100)/100;return "₱"+r.toLocaleString("en-PH",{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})};
-    const est=(sum?"Estimate: "+peso(sum-off)+(off?" (12.12 sale, you save "+peso(off)+" from "+peso(sum)+")":"")+(ask?", plus items to be quoted":""):"Estimate: to be quoted");
+    const rng=(a,b)=>a===b?peso(a):peso(a)+"–"+peso(b).slice(1);
+    const est=(hi?"Estimate: "+rng(lo-offLo,hi-offHi)+(offHi?" (12.12 sale, you save "+rng(offLo,offHi)+")":"")+(ask?", plus items to be quoted":""):"Estimate: to be quoted");
     $("#total").textContent=est;
     $("#msg").value=["Hi Sie Digitals! I'd like to order:",...order.map(o=>"- "+o.q+" x "+o.name),est,
       "Name: "+$("#on").value,"Deadline: "+$("#od").value,"Details: "+$("#ot").value].join("\n");
@@ -68,7 +72,7 @@ if($("#slip"))(window.sieReady||Promise.resolve()).then(()=>{
   redraw=draw;
   const tab=id=>{$$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));$$("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==id)};
   $$("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-  $$("[data-price]").forEach(b=>b.onclick=()=>{const d=b.dataset,x=order.find(o=>o.name===d.name);x?x.q++:order.push({name:d.name,price:d.price===""?"":+d.price,q:1});draw()});
+  $$("[data-lo]").forEach(b=>b.onclick=()=>{const d=b.dataset,x=order.find(o=>o.name===d.name);x?x.q++:order.push({name:d.name,lo:d.lo===""?"":+d.lo,hi:d.hi===""?"":+d.hi,q:1});draw()});
   ["#on","#od","#ot"].forEach(id=>$(id).addEventListener("input",draw));
   $("#copy").onclick=e=>{if($("#msg").value)copy($("#msg"),e.currentTarget)};
   $("#clear").onclick=()=>{order=[];draw()};

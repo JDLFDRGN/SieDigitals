@@ -66,15 +66,15 @@
     let after = tabs;
     cats.forEach((c, n) => {
       tabs.append(el("button", { type: "button", "data-tab": c.slug, ...(n === 0 ? { class: "on" } : {}), text: c.name }));
-      const add = (it, kind, p) =>
+      const add = (it) =>
         el("button", {
-          type: "button", class: "add", "data-item": it.name,
-          "data-name": `${it.name} (${kind})`, "data-price": p == null ? "" : String(p),
-          "aria-label": `Add ${it.name}, ${kind}`,
-        }, el("span", { text: kind[0].toUpperCase() + kind.slice(1) }), el("b", { text: p == null ? "Quote" : peso(p) }));
+          type: "button", class: "add", "data-item": it.name, "data-name": it.name,
+          "data-lo": it.basic == null ? "" : String(it.basic), "data-hi": it.complex == null ? "" : String(it.complex),
+          "aria-label": `Add ${it.name}, ${range(it.basic, it.complex)}`,
+        }, el("span", { text: "Add" }), el("b", { text: range(it.basic, it.complex) }));
       const panel = el("div", { class: "panel", "data-panel": c.slug, ...(n === 0 ? {} : { hidden: "" }) },
         el("ul", {}, ...c.items.map((it) =>
-          el("li", {}, el("span", {}, it.name, el("small", { text: it.unit })), add(it, "basic", it.basic), add(it, "complex", it.complex)))));
+          el("li", {}, el("span", {}, it.name, el("small", { text: it.unit })), add(it)))));
       after.after(panel);
       after = panel;
     });

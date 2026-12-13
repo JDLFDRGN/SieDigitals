@@ -210,7 +210,7 @@ dialog::backdrop{background:rgba(63,24,35,.8)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 .panel{margin-bottom:56px}
 .panel ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.panel li{display:grid;grid-template-columns:1fr 130px 130px;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.panel li{display:grid;grid-template-columns:1fr 190px;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
 .panel li.hit{background:var(--blush)}
 .panel li>span small{display:block;margin-top:2px;font:400 13px Jost,sans-serif;letter-spacing:0;text-transform:none;color:var(--soft)}
 .unit{font:400 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
@@ -274,8 +274,7 @@ footer .cols>:first-child{grid-column:1/-1}
 @media(max-width:600px){
 .fix,.quad,.fields,.gallery{grid-template-columns:1fr}
 .fix a:nth-child(odd),.quad div:nth-child(odd){border-right:0}
-.panel li{grid-template-columns:1fr 1fr}
-.panel li>span{grid-column:1/-1}
+.panel li{grid-template-columns:1fr}
 .row summary>b{font-size:20px}
 .from .num{font-size:28px}
 td{width:auto}

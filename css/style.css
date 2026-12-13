@@ -413,7 +413,7 @@ footer .cols .soc a:hover{color:var(--rose);border-color:currentColor;transform:
 .soc svg{width:16px;height:16px;fill:currentColor}
 .channels b.chico{display:flex;align-items:center;gap:14px}
 .chico svg{width:18px;height:18px;flex:none;fill:currentColor}
-.polaroid.p2 img{aspect-ratio:1;object-fit:cover}
+.polaroid img{aspect-ratio:1;object-fit:cover}
 
 /* ---- How to order: pinned note + payment ribbons ---- */
 .hto-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:56px;align-items:start}

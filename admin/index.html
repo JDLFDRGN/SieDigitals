@@ -342,15 +342,14 @@ async function encode(bmp, r) {
   return { blob, w: Math.round(r.sw), h: Math.round(r.sh) };
 }
 
-// Opens the editor. opts.lock = 1 keeps the box square. opts.ratio (width / height) only sets the starting
-// shape of the box, which can still be resized freely. Resolves { blob, w, h } or null if cancelled.
+// Opens the editor. opts.lock = 1 keeps the box square. Resolves { blob, w, h } or null if cancelled.
 async function cropImage(file, opts = {}) {
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { toast("That file could not be read as an image.", true); return null; }
-  const bw = bmp.width, bh = bmp.height, lock = opts.lock || 0, start = lock || opts.ratio || 0;
+  const bw = bmp.width, bh = bmp.height, lock = opts.lock || 0;
   const maxW = Math.max(220, Math.min(520, innerWidth - 90)), maxH = Math.max(220, Math.min(440, innerHeight - 320));
   const d = Math.min(maxW / bw, maxH / bh), SW = Math.round(bw * d), SH = Math.round(bh * d);
-  let box = fitBox(SW, SH, start);
+  let box = fitBox(SW, SH, lock);
 
   const url = URL.createObjectURL(file);
   const stage = h("div", { class: "cropstage" }, h("img", { src: url, alt: "", draggable: "false" }));
@@ -401,7 +400,7 @@ async function cropImage(file, opts = {}) {
         h("p", { class: "hint", text: "Drag the box to move it. Drag its corners" + (lock ? "" : " or edges") + " to resize it. Only the part inside the box will be shown." + (opts.hint ? " " + opts.hint : "") }),
         area, info,
         h("div", { class: "acts", style: "margin:0" },
-          h("button", { type: "button", text: "Reset", onclick: () => { box = fitBox(SW, SH, start); draw(); } }),
+          h("button", { type: "button", text: "Reset", onclick: () => { box = fitBox(SW, SH, lock); draw(); } }),
           h("button", { type: "button", text: "Cancel", onclick: () => finish(null) }), use)));
     $(".ad").append(overlay); addEventListener("keydown", onKey);
     draw();
@@ -424,10 +423,7 @@ function imgField(start, opts = {}) {
     if (!f) return;
     btn.disabled = true; note.className = "note"; note.textContent = "Opening…";
     try {
-      // opts.matchCurrent: start the box in the same shape as the picture now in this slot
-      const o = { ...opts };
-      if (opts.matchCurrent && img.naturalWidth && img.naturalHeight) o.ratio = img.naturalWidth / img.naturalHeight;
-      const c = await cropImage(f, o);
+      const c = await cropImage(f, opts);
       if (!c) { note.className = "note"; note.textContent = url ? "" : "No image yet."; btn.disabled = false; return; }
       const { blob, w, h: hh } = c;
       note.textContent = "Uploading…";
@@ -451,8 +447,7 @@ function drawWork() {
 
   // --- homepage pictures
   const heroCard = (n) => {
-    const pic = imgField(S(`hero${n}_image`), n === 2 ? { lock: 1, hint: "This picture is always shown as a square, so the box stays square." }
-      : { matchCurrent: 1, hint: "The box starts in the same shape as the current picture. You can still resize it." });
+    const pic = imgField(S(`hero${n}_image`), { lock: 1, hint: "This picture is always shown as a square, so the box stays square." });
     const cap = h("input", { value: S(`hero${n}_caption`), maxlength: 30, "aria-label": "Caption" });
     return h("div", { class: "heropic" }, pic.node,
       h("div", { class: "f" }, h("p", { class: "lbl", text: `Homepage picture ${n}` }), cap,

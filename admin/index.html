@@ -488,6 +488,9 @@ main,footer,.sale,dialog{pointer-events:none}
 .tile.add::before{display:none}
 .tile.add .plus{font:300 70px/1 Cormorant,Georgia,serif;color:#a8435a}
 .tile.add b{margin:0}
+.ed-x{position:absolute;left:8px;top:8px;width:26px;height:26px;padding:0;border:0;border-radius:99px;background:#3f1823;color:#fff;font:400 17px/1 Jost,sans-serif;cursor:pointer;pointer-events:auto}
+.ed-add{display:block;margin:28px auto 0;font:500 14px Jost,sans-serif;background:#fff;color:#3f1823;border:2px dashed #cd848f;border-radius:99px;padding:10px 22px;cursor:pointer;pointer-events:auto}
+[data-ph]:empty::before{content:attr(data-ph);opacity:.45}
 `;
 
 const frame = $("#site");
@@ -577,9 +580,50 @@ function editHome(w, d) {
     fig.append(btn);
   });
 
+  // "What clients said"
+  const box = q(".notes");
+  let cardsValue = () => ({});
+  if (box) {
+    const sec = box.closest("section");
+    sec.hidden = false; // stays visible here even with no reviews, so one can be added
+    const tag = sec.querySelector(".sh .tag");
+    let label = null;
+    if (tag) { label = d.createElement("span"); label.textContent = tag.lastChild.textContent; tag.lastChild.replaceWith(label); }
+    Object.assign(F, {
+      reviews_label: label, reviews_note: sec.querySelector(".sh small"),
+      reviews_title: sec.querySelector(".sh h2"), reviews_intro: sec.querySelector(".sh h2 + p"),
+    });
+    ["reviews_label", "reviews_note", "reviews_title", "reviews_intro"].forEach((k) => field(F[k]));
+
+    const add = d.createElement("button");
+    add.type = "button"; add.className = "ed-add"; add.textContent = "+ Add review"; add.setAttribute("data-ed", "");
+    box.after(add);
+    const editable = (card) => {
+      const text = field(card.querySelector("p")), by = field(card.querySelector("footer"));
+      text.setAttribute("data-ph", "Type what the client said"); by.setAttribute("data-ph", "Client type");
+      const x = d.createElement("button");
+      x.type = "button"; x.className = "ed-x"; x.textContent = "×"; x.title = "Remove this review";
+      x.setAttribute("aria-label", "Remove this review"); x.setAttribute("data-ed", "");
+      x.addEventListener("click", () => { if (confirm("Remove this review?")) card.remove(); });
+      card.append(x);
+    };
+    box.querySelectorAll("blockquote").forEach(editable);
+    add.addEventListener("click", () => {
+      if (box.querySelectorAll("blockquote").length >= 12) return toast("You can show up to 12 reviews.", true);
+      const card = d.importNode(w.__reviewCard, true);
+      card.querySelector("p").textContent = ""; card.querySelector("footer").textContent = "";
+      box.append(card); editable(card); card.querySelector("p").focus();
+    });
+    // cards left without words are not saved
+    cardsValue = () => ({ reviews: JSON.stringify([...box.querySelectorAll("blockquote")]
+      .map((c) => ({ text: clean(c.querySelector("p")), by: clean(c.querySelector("footer")) }))
+      .filter((r) => r.text)) });
+  }
+
   saveHandler = () => act(() => api("settings", "PUT", { values: {
     ...Object.fromEntries(Object.entries(F).filter(([, el]) => el).map(([k, el]) => [k, clean(el).replace(/[ \t]*\n[ \t]*/g, "\n")])),
     hero1_image: imgs[1], hero2_image: imgs[2],
+    ...cardsValue(),
     // an untouched number is saved empty, so it keeps counting from the price list
     ...Object.fromEntries(stats.flatMap(({ num, label }, i) => [
       [`stat${i + 1}_num`, clean(num) === num.dataset.auto ? "" : clean(num)],

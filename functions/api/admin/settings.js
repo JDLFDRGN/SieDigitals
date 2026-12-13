@@ -21,6 +21,18 @@ const RULES = {
     [`stat${n}_num`, (v) => text(v, 10, `Number ${n}`, false)],
     [`stat${n}_label`, (v) => text(v, 40, `Label ${n}`, false)],
   ])),
+  // "What clients said"
+  reviews_label: (v) => text(v, 30, "Reviews label", false),
+  reviews_note: (v) => text(v, 40, "Reviews note", false),
+  reviews_title: (v) => text(v, 60, "Reviews title", false),
+  reviews_intro: (v) => text(v, 200, "Reviews intro", false),
+  reviews: (v) => {
+    let list;
+    try { list = JSON.parse(v); } catch {}
+    if (!Array.isArray(list)) throw new Invalid("Reviews could not be read.");
+    if (list.length > 12) throw new Invalid("You can show up to 12 reviews.");
+    return JSON.stringify(list.map((r) => ({ text: text(r?.text, 300, "Review"), by: text(r?.by, 40, "Client type", false) })));
+  },
   portfolio_title: (v) => text(v, 60, "Portfolio title"),
   portfolio_intro: (v) => text(v, 200, "Portfolio intro", false),
   featured_title: (v) => text(v, 60, "Featured title"),

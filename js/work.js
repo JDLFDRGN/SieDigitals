@@ -55,6 +55,34 @@
     });
   }
 
+  // "What clients said": heading text and the review cards
+  function reviews(s) {
+    const box = $(".notes");
+    if (!box) return;
+    const sec = box.closest("section");
+    const tag = $(".sh .tag", sec);
+    if (tag && s.reviews_label) tag.lastChild.textContent = s.reviews_label;
+    const put = (sel, v) => { const n = $(sel, sec); if (n && v) n.textContent = v; };
+    put(".sh small", s.reviews_note);
+    put(".sh h2", s.reviews_title);
+    put(".sh h2 + p", s.reviews_intro);
+    const cards = [...box.querySelectorAll("blockquote")];
+    // the admin page copies this card when a review is added
+    const blank = cards[0].cloneNode(true);
+    blank.classList.remove("wait"); blank.style.transitionDelay = "";
+    window.__reviewCard = blank;
+    let list;
+    try { list = JSON.parse(s.reviews); } catch { return; }
+    if (!Array.isArray(list)) return;
+    list.forEach((r, i) => {
+      const card = cards[i] || box.appendChild(blank.cloneNode(true));
+      $("p", card).textContent = r.text;
+      $("footer", card).textContent = r.by;
+    });
+    cards.slice(list.length).forEach((c) => c.remove());
+    sec.hidden = !list.length;
+  }
+
   function featured(works, s) {
     const sec = $('[data-sec="Work"]');
     const list = $(".index");
@@ -106,7 +134,7 @@
     .then((d) => {
       if (!d || !Array.isArray(d.works)) throw new Error("bad data");
       const s = d.settings || {};
-      hero(s); featured(d.works, s); portfolio(d.works, s);
+      hero(s); reviews(s); featured(d.works, s); portfolio(d.works, s);
       // wait for the price list first, so its counts don't overwrite the numbers set in the admin page
       return Promise.resolve(window.sieReady).then(() => {
         stats(s);

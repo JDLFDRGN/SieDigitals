@@ -67,7 +67,7 @@ class Smtp {
 }
 
 export async function sendMail(opt, connectFn = connect) {
-  const { host, port, user, pass, subject, text } = opt;
+  const { host, port, user, pass, subject, text, html } = opt;
   const from = addr(opt.from), to = addr(opt.to), replyTo = opt.replyTo ? addr(opt.replyTo) : "";
   const secure = Number(port) === 465;
 
@@ -92,6 +92,17 @@ export async function sendMail(opt, connectFn = connect) {
       await s.send(`MAIL FROM:<${from}>`, 250);
       await s.send(`RCPT TO:<${to}>`, 250, 251);
       await s.send("DATA", 354);
+      const part = (type, data) => `Content-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(b64(data))}`;
+      const boundary = "=_sie_" + crypto.randomUUID().replace(/-/g, "");
+      const content = html
+        ? [
+            `Content-Type: multipart/alternative; boundary="${boundary}"`,
+            "",
+            `--${boundary}`, part("text/plain", text),
+            `--${boundary}`, part("text/html", html),
+            `--${boundary}--`,
+          ].join("\r\n")
+        : part("text/plain", text);
       const msg = [
         `From: ${mime("Sie Digitals Orders")} <${from}>`,
         `To: <${to}>`,
@@ -100,10 +111,7 @@ export async function sendMail(opt, connectFn = connect) {
         `Date: ${new Date().toUTCString()}`,
         `Message-ID: <${crypto.randomUUID()}@siedigitals.pages.dev>`,
         "MIME-Version: 1.0",
-        "Content-Type: text/plain; charset=utf-8",
-        "Content-Transfer-Encoding: base64",
-        "",
-        wrap(b64(text)),
+        content,
       ].join("\r\n");
       await s.send(msg + "\r\n.", 250);
       await s.send("QUIT", 221).catch(() => {});

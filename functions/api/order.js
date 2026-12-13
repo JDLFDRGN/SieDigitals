@@ -1,5 +1,6 @@
 import { json, bad, guard, readBody, text, Invalid } from "../_lib/util.js";
 import { sendMail } from "../_lib/smtp.js";
+import { orderEmail } from "../_lib/email.js";
 
 const peso = (n) => "₱" + n.toLocaleString("en-PH");
 const range = (a, b) => (a === b ? peso(a) : `${peso(a)}–${b.toLocaleString("en-PH")}`);
@@ -25,6 +26,7 @@ export const onRequestPost = ({ request, env }) =>
     const { results } = await env.DB.prepare("SELECT name, basic, complex, unit FROM items").all();
     const byName = new Map(results.map((r) => [r.name.toLowerCase(), r]));
     let lo = 0, hi = 0, ask = false;
+    const parts = [];
     const lines = b.items.map((x) => {
       const it = byName.get(String(x?.name ?? "").toLowerCase());
       const q = Number(x?.q);
@@ -38,6 +40,7 @@ export const onRequestPost = ({ request, env }) =>
         if (it.complex == null) ask = true;
       }
       const p = it.basic == null ? "Quote" : range(it.basic, it.complex ?? it.basic) + (it.complex == null ? "+" : "");
+      parts.push({ q, name: it.name, unit: it.unit, price: it.basic == null ? "Quote" : range(it.basic * q, (it.complex ?? it.basic) * q) + (it.complex == null ? "+" : "") });
       return `- ${q} x ${it.name} (${p} ${it.unit})`;
     });
     const est = hi ? `${range(lo, hi)}${ask ? ", plus items to be quoted" : ""}` : "to be quoted";
@@ -84,6 +87,10 @@ export const onRequestPost = ({ request, env }) =>
         replyTo: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact) ? contact : "",
         subject: `New order #${oid} from ${name} (${hi ? range(lo, hi) : "quote"})`,
         text: body,
+        html: orderEmail({
+          id: oid, name, contact, deadline, details, lines: parts, estimate: est,
+          when: new Date().toLocaleString("en-PH", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Manila" }) + " (PH time)",
+        }),
       });
     } catch (e) {
       console.error("Order email failed:", e && e.message);

@@ -93,7 +93,7 @@
   .ad.wide{max-width:1240px}
   .herobox{padding:0;overflow:hidden}
   .herobox .pad{padding:22px}
-  .herobox .pad h2,.shbox h2{font:600 26px var(--serif);margin:0 0 4px}
+  .herobox .pad h2{font:600 26px var(--serif);margin:0 0 4px}
   .herobox .hero{padding-top:0}
   .ad .ed{font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;text-align:inherit;text-transform:inherit;width:100%;
     background:rgba(255,255,255,.55);border:1px dashed rgba(168,67,90,.5);border-radius:8px;padding:0 6px;margin:0;field-sizing:content;max-width:100%;min-width:3ch}
@@ -116,11 +116,25 @@
   .slotnotes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
   .slotnotes .note{font-size:12.5px;color:var(--soft);margin:0;min-height:1.3em}
   .slotnotes .note.warn{color:#b3261e}.slotnotes .note.ok{color:#2e7d32}
-  .shbox .shprev{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 18px;background:linear-gradient(var(--blush),var(--bg))}
-  .shbox .shprev .sh{margin:0;padding:28px 24px}
-  .shbox .shprev .ed{font:inherit;color:inherit}
-  .shbox .shprev .sh h2+p .ed,.shbox .shprev .sh h1+p .ed{font-size:17px;color:var(--soft)}
+  .ad .chips button{font:400 13.5px Jost,sans-serif;padding:7px 18px;background:none;border-color:var(--line)}
+  .ad .chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .ad .tile{cursor:pointer}
+  .ad .tile .badge{position:absolute;top:18px;right:18px;z-index:2;font:500 11px Jost,sans-serif;font-style:normal;background:var(--ink);color:#fff;border-radius:99px;padding:3px 10px}
+  .ad .tile.add{border:2px dashed var(--logo);background:rgba(255,255,255,.6);align-items:center;justify-content:center;min-height:300px;box-shadow:none;rotate:0deg}
+  .ad .tile.add::before{display:none}
+  .ad .tile.add .plus{font:300 70px/1 var(--serif);color:var(--rose)}
+  .ad .tile.add b{margin:0}
+  .portbox .phead{padding-block:40px 28px}
+  .portbox .endline{pointer-events:none}
+  #edit{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+  #edit .cb{background:#fff;border-radius:18px;padding:22px;width:min(660px,100%);box-shadow:0 24px 60px rgba(60,20,30,.35)}
+  #edit h2{font:600 26px var(--serif);margin:0 0 14px}
+  #edit .grid{display:grid;grid-template-columns:150px 1fr;gap:16px}
+  #edit .f{display:grid;gap:8px;align-content:start}
+  #edit .acts{margin:18px 0 0;justify-content:flex-end}
+  #edit .acts .gap{flex:1}
   @media (max-width:720px){
+    #edit .grid{grid-template-columns:1fr}
     .slotnotes{grid-template-columns:1fr}
     .pair{grid-template-columns:1fr}
     .w,.heropic{grid-template-columns:1fr}
@@ -487,8 +501,11 @@ const DESK = `
 <figure class="polaroid p2"><i class="tape"></i><img src="/img/g8.jpg" alt="Sample posters and planners"><figcaption>planners</figcaption></figure>
 <div class="memo"><i class="tape"></i>Let's bring your<br>ideas to life! ♡</div>
 <svg class="ico float f1" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(45 50 50)"><rect x="40" y="8" width="20" height="14" rx="5" fill="#cd848f"/><rect x="40" y="20" width="20" height="7" fill="#d9d4d6"/><rect x="40" y="27" width="20" height="47" fill="#f2c46d"/><path d="M47 27h6v47h-6z" fill="#fbd68c"/><path d="M40 74h20L50 94z" fill="#f4dcc2"/><path d="M46.500 87h7L50 94z" fill="#4a1f28"/></g></svg><svg class="ico float f2" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(45 50 50)"><rect x="37" y="30" width="26" height="52" rx="6" fill="#cd848f"/><rect x="37" y="46" width="26" height="18" fill="#f6d5da"/><path d="M42 30l3-14h10l3 14z" fill="#4a1f28"/><path d="M45 16l10-7v7z" fill="#a8435a"/><rect x="40" y="82" width="20" height="9" rx="3" fill="#a8435a"/></g></svg><svg class="ico float f3" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 44C34 22 8 24 10 42s28 16 40 6c12 10 38 12 40-6s-24-20-40 2z" fill="#cd848f"/><path d="M45 50L28 84l12-4 5 9 9-37M55 50l17 34-12-4-5 9-9-37" fill="#a8435a"/><rect x="42" y="39" width="16" height="17" rx="6" fill="#a8435a"/></svg><svg class="ico float f4" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="68" width="76" height="18" rx="3" fill="#a8435a"/><rect x="18" y="50" width="68" height="18" rx="3" fill="#f2c46d"/><rect x="14" y="32" width="66" height="18" rx="3" fill="#cd848f"/><path d="M22 32v18M28 50v18M22 68v18" stroke="#fff" stroke-width="3"/><path d="M50 30c-10-4-10-16 0-14 4-8 16-2 10 6-3 4-6 6-10 8z" fill="#cd848f"/></svg>`;
-const TAG_WORK = `<p class="tag"><svg class="ico " viewBox="0 0 100 100" aria-hidden="true"><path d="M30 68L76 14M70 68L24 14" stroke="#b9aeb2" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/><circle cx="74" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/></svg>Work</p>`;
-const TAG_PORT = `<p class="tag"><svg class="ico " viewBox="0 0 100 100" aria-hidden="true"><path d="M30 68L76 14M70 68L24 14" stroke="#b9aeb2" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/><circle cx="74" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/></svg>Portfolio</p>`;
+const PHEAD = `<section class="phead" data-sec="Portfolio"><svg class="ico deco d1" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 68L76 14M70 68L24 14" stroke="#b9aeb2" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/><circle cx="74" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/></svg><svg class="ico deco d2" viewBox="0 0 100 100" aria-hidden="true"><path d="M62 30v40a12 12 0 0 1-24 0V24a18 18 0 0 1 36 0v48a24 24 0 0 1-48 0V34" fill="none" stroke="#a8435a" stroke-width="6" stroke-linecap="round"/></svg><div class="wrap sh"><div><p class="tag"><svg class="ico " viewBox="0 0 100 100" aria-hidden="true"><path d="M30 68L76 14M70 68L24 14" stroke="#b9aeb2" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/><circle cx="74" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/></svg>Portfolio</p><small>6 pieces</small></div>
+<div><h1>Our work</h1><p>Wallpapers, posters, planners and slides designed at Sie Digitals.</p></div></div></section>`;
+const ENDLINE = `<p class="endline">Want something like these?<a class="btn" href="order.html">Start an order ↗</a></p>`;
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "other";
+let workFilter = "all";
 
 function drawWork() {
   const root = $("#t-work");
@@ -542,71 +559,75 @@ function drawWork() {
         h("div", {}, h("p", { class: "lbl", text: "Picture 2 (bottom left)" }), pics[2].note)),
       h("div", { class: "acts" }, h("button", { type: "button", class: "main", text: "Save homepage", onclick: saveHome })))));
 
-  // --- headings, shown the way they look on the site
-  const hin = {
-    featured_title: ed("featured_title", 60), featured_intro: ed("featured_intro", 200),
-    portfolio_title: ed("portfolio_title", 60), portfolio_intro: ed("portfolio_intro", 200),
-  };
-  const tagBox = (html) => { const d = h("div"); d.innerHTML = html; return d; };
-  const header = (tag, titleEl, titleKey, introKey) =>
-    h("header", { class: "sh" }, tagBox(tag), h("div", {}, h(titleEl, {}, hin[titleKey]), h("p", {}, hin[introKey])));
-  root.append(h("section", { class: "box sec shbox" },
-    h("h2", { text: "Page headings" }),
-    h("p", { class: "hint", text: "The big heading and the line under it. Click to change them." }),
-    h("p", { class: "lbl", text: "Homepage · Featured work" }),
-    h("div", { class: "shprev" }, header(TAG_WORK, "h2", "featured_title", "featured_intro")),
-    h("p", { class: "lbl", text: "Portfolio page" }),
-    h("div", { class: "shprev" }, header(TAG_PORT, "h1", "portfolio_title", "portfolio_intro")),
-    h("div", { class: "acts", style: "margin-bottom:0" }, h("button", { type: "button", class: "main", text: "Save headings", onclick: () =>
-      act(() => api("settings", "PUT", { values: Object.fromEntries(Object.entries(hin).map(([k, i]) => [k, i.value])) }), "Headings saved") }))));
-
-  // --- works
-  const list = h("section", { class: "box sec" },
-    h("h2", { text: "Portfolio work" }),
-    h("p", { class: "hint" }));
-  list.querySelector(".hint").textContent = "Every piece shown on the Portfolio page. Tick “Show on homepage” to also list it under Featured work. Use ↑ ↓ to change the order.";
-  W.works.forEach((w, i) => list.append(workCard(w, i)));
-  if (!W.works.length) list.append(h("p", { class: "hint", text: "No work yet. Add your first piece below." }));
-  root.append(list);
-
-  // --- add new
-  const pic = imgField("");
-  const title = h("input", { placeholder: "Title, e.g. Class schedule wallpapers", maxlength: 80 });
-  const cat = h("input", { placeholder: "Category, e.g. Wallpaper", maxlength: 40, list: "cats-list" });
-  const text = h("textarea", { placeholder: "Short description (optional)", maxlength: 300 });
-  const feat = h("input", { type: "checkbox" });
-  root.append(h("section", { class: "box sec" }, h("h2", { text: "Add work" }),
-    h("div", { class: "w", style: "border:0;padding:0;margin:0" }, pic.node,
-      h("div", { class: "f" }, h("div", { class: "two" }, title, cat), text,
-        h("label", { class: "chk" }, feat, "Show on homepage (Featured work)"),
-        h("div", { class: "acts", style: "margin:0;justify-content:flex-start" },
-          h("button", { type: "button", class: "main", text: "Add work", onclick: async () => {
-            if (await act(() => api("works", "POST", { title: title.value, category: cat.value, text: text.value, image: pic.value, featured: feat.checked }), "Work added")) reloadWork();
-          } }))))));
+  // --- portfolio: looks like the real Portfolio page. Click a piece to edit it, or add a new one.
+  const cats = [...new Map(W.works.map((w) => [slug(w.category), w.category])).entries()];
+  if (workFilter !== "all" && !cats.some(([k]) => k === workFilter)) workFilter = "all";
+  const holder = h("div"); holder.innerHTML = PHEAD;
+  const phead = holder.firstElementChild;
+  phead.querySelector("h1").textContent = S("portfolio_title");
+  phead.querySelector("h1 + p").textContent = S("portfolio_intro");
+  phead.querySelector("small").textContent = W.works.length + (W.works.length === 1 ? " piece" : " pieces");
+  const chips = h("div", { class: "chips" }), gal = h("div", { class: "gallery" });
+  const chip = (k, name, n) => h("button", { type: "button", class: workFilter === k ? "on" : "", onclick: () => { workFilter = k; paint(); } },
+    name + " ", h("sup", { text: String(n) }));
+  const tile = (w) => h("div", { class: "tile", role: "button", tabindex: "0", onclick: () => editWork(w), onkeydown: (e) => { if (e.key === "Enter") editWork(w); } },
+    h("span", { class: "ph" }, h("img", { src: abs(w.image), alt: w.title })),
+    ...(w.featured ? [h("i", { class: "badge", text: "On homepage" })] : []),
+    h("small", { text: w.category }), h("b", { text: w.title }), h("span", { text: "Edit ✎" }));
+  const addTile = () => h("div", { class: "tile add", role: "button", tabindex: "0", onclick: () => editWork(null), onkeydown: (e) => { if (e.key === "Enter") editWork(null); } },
+    h("span", { class: "plus", text: "+" }), h("b", { text: "Add item" }));
+  function paint() {
+    chips.replaceChildren(chip("all", "All", W.works.length), ...cats.map(([k, n]) => chip(k, n, W.works.filter((w) => slug(w.category) === k).length)));
+    gal.replaceChildren(...W.works.filter((w) => workFilter === "all" || slug(w.category) === workFilter).map(tile), addTile());
+  }
+  paint();
+  const endHolder = h("div"); endHolder.innerHTML = ENDLINE;
+  root.append(h("section", { class: "box sec herobox portbox" },
+    h("div", { class: "pad" },
+      h("div", { style: "display:flex;align-items:center;gap:12px;flex-wrap:wrap" },
+        h("h2", { text: "Portfolio", style: "flex:1;margin:0" }),
+        h("button", { type: "button", class: "main", text: "+ Add item", onclick: () => editWork(null) })),
+      h("p", { class: "hint", style: "margin:4px 0 0", text: "This is how the Portfolio page looks. Click a piece to edit it, move it or delete it. Click Add item to add a new one." })),
+    phead,
+    h("div", { class: "wrap", style: "padding-block:28px 40px" }, chips, gal, endHolder.firstElementChild)));
 }
 
-function workCard(w, i) {
-  const pic = imgField(w.image);
-  const title = h("input", { value: w.title, maxlength: 80, "aria-label": "Title" });
-  const cat = h("input", { value: w.category, maxlength: 40, list: "cats-list", "aria-label": "Category" });
-  const text = h("textarea", { maxlength: 300, "aria-label": "Description", text: w.text });
-  const feat = h("input", { type: "checkbox", ...(w.featured ? { checked: "" } : {}) });
-  const reorder = (d) => async () => {
+// Edit one portfolio piece (w), or add a new one (w = null), in a pop-up.
+function editWork(w) {
+  const isNew = !w, i = isNew ? -1 : W.works.findIndex((x) => x.id === w.id);
+  const pic = imgField(isNew ? "" : w.image);
+  const title = h("input", { value: isNew ? "" : w.title, placeholder: "Title, e.g. Class schedule wallpapers", maxlength: 80, "aria-label": "Title" });
+  const cat = h("input", { value: isNew ? "" : w.category, placeholder: "Category, e.g. Wallpaper", maxlength: 40, list: "cats-list", "aria-label": "Category" });
+  const text = h("textarea", { maxlength: 300, placeholder: "Short description (optional)", "aria-label": "Description", text: isNew ? "" : w.text });
+  const feat = h("input", { type: "checkbox", ...(!isNew && w.featured ? { checked: "" } : {}) });
+  const close = () => { overlay.remove(); removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape" && !$("#crop")) close(); };
+  const shift = (d) => async () => {
     const ids = move(W.works, i, d);
-    if (ids && await act(() => api("reorder", "POST", { type: "work", ids }))) reloadWork();
+    if (ids && await act(() => api("reorder", "POST", { type: "work", ids }))) { close(); reloadWork(); }
   };
-  return h("div", { class: "w" }, pic.node,
-    h("div", { class: "f" }, h("div", { class: "two" }, title, cat), text,
-      h("label", { class: "chk" }, feat, "Show on homepage (Featured work)"),
-      h("div", { class: "acts", style: "margin:0;justify-content:flex-start" },
-        h("button", { class: "ico", type: "button", title: "Move up", "aria-label": "Move up", text: "↑", onclick: reorder(-1), ...(i === 0 ? { disabled: "" } : {}) }),
-        h("button", { class: "ico", type: "button", title: "Move down", "aria-label": "Move down", text: "↓", onclick: reorder(1), ...(i === W.works.length - 1 ? { disabled: "" } : {}) }),
-        h("button", { type: "button", class: "main", text: "Save", onclick: () =>
-          act(() => api("works", "PUT", { id: w.id, title: title.value, category: cat.value, text: text.value, image: pic.value, featured: feat.checked }), "Saved") }),
-        h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
-          if (!confirm(`Delete "${w.title}"?`)) return;
-          if (await act(() => api("works?id=" + w.id, "DELETE"), "Deleted")) reloadWork();
+  const data = () => ({ title: title.value, category: cat.value, text: text.value, image: pic.value, featured: feat.checked });
+  const overlay = h("div", { id: "edit", role: "dialog", "aria-modal": "true", "aria-label": isNew ? "Add item" : "Edit item" },
+    h("div", { class: "cb" },
+      h("h2", { text: isNew ? "Add item" : "Edit item" }),
+      h("div", { class: "grid" }, pic.node,
+        h("div", { class: "f" }, title, cat, text, h("label", { class: "chk" }, feat, "Show on homepage (Featured work)"))),
+      h("div", { class: "acts" },
+        ...(isNew ? [] : [
+          h("button", { type: "button", class: "ico", title: "Move earlier", "aria-label": "Move earlier", text: "←", onclick: shift(-1), ...(i === 0 ? { disabled: "" } : {}) }),
+          h("button", { type: "button", class: "ico", title: "Move later", "aria-label": "Move later", text: "→", onclick: shift(1), ...(i === W.works.length - 1 ? { disabled: "" } : {}) }),
+          h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
+            if (!confirm(`Delete "${w.title}"?`)) return;
+            if (await act(() => api("works?id=" + w.id, "DELETE"), "Deleted")) { close(); reloadWork(); }
+          } })]),
+        h("span", { class: "gap" }),
+        h("button", { type: "button", text: "Cancel", onclick: close }),
+        h("button", { type: "button", class: "main", text: isNew ? "Add item" : "Save", onclick: async () => {
+          const ok = await act(() => isNew ? api("works", "POST", data()) : api("works", "PUT", { id: w.id, ...data() }), isNew ? "Item added" : "Saved");
+          if (ok) { close(); reloadWork(); }
         } }))));
+  $(".ad").append(overlay); addEventListener("keydown", onKey);
+  title.focus();
 }
 
 // tabs

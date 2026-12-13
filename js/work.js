@@ -45,6 +45,16 @@
     });
   }
 
+  // the four numbers under the hero. A number left unchanged in the admin page keeps following the price list.
+  function stats(s) {
+    document.querySelectorAll(".facts > div").forEach((box, i) => {
+      const num = $("b", box), label = $("span", box);
+      num.dataset.auto = num.textContent;
+      if (s[`stat${i + 1}_num`]) num.textContent = s[`stat${i + 1}_num`];
+      if (s[`stat${i + 1}_label`]) label.textContent = s[`stat${i + 1}_label`];
+    });
+  }
+
   function featured(works, s) {
     const sec = $('[data-sec="Work"]');
     const list = $(".index");
@@ -97,8 +107,12 @@
       if (!d || !Array.isArray(d.works)) throw new Error("bad data");
       const s = d.settings || {};
       hero(s); featured(d.works, s); portfolio(d.works, s);
-      // tells the admin page (which shows this site in a frame) that everything is drawn
-      window.__work = d; window.__workReady = true; window.dispatchEvent(new Event("sie-work-ready"));
+      // wait for the price list first, so its counts don't overwrite the numbers set in the admin page
+      return Promise.resolve(window.sieReady).then(() => {
+        stats(s);
+        // tells the admin page (which shows this site in a frame) that everything is drawn
+        window.__work = d; window.__workReady = true; window.dispatchEvent(new Event("sie-work-ready"));
+      });
     })
     .catch(() => {});
 })();

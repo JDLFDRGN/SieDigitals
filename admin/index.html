@@ -555,6 +555,9 @@ function editHome(w, d) {
   };
   Object.entries(F).forEach(([k, el]) => field(el, k === "hero_memo"));
 
+  // the four numbers under the hero
+  const stats = [...d.querySelectorAll(".facts > div")].map((box) => ({ num: field(box.querySelector("b")), label: field(box.querySelector("span")) }));
+
   const imgs = {}, caps = {};
   [1, 2].forEach((n) => {
     imgs[n] = W.settings[`hero${n}_image`] || DEFAULTS[`hero${n}_image`];
@@ -577,6 +580,11 @@ function editHome(w, d) {
   saveHandler = () => act(() => api("settings", "PUT", { values: {
     ...Object.fromEntries(Object.entries(F).filter(([, el]) => el).map(([k, el]) => [k, clean(el).replace(/[ \t]*\n[ \t]*/g, "\n")])),
     hero1_image: imgs[1], hero2_image: imgs[2],
+    // an untouched number is saved empty, so it keeps counting from the price list
+    ...Object.fromEntries(stats.flatMap(({ num, label }, i) => [
+      [`stat${i + 1}_num`, clean(num) === num.dataset.auto ? "" : clean(num)],
+      [`stat${i + 1}_label`, clean(label)],
+    ])),
     ...(caps[1] ? { hero1_caption: clean(caps[1]) } : {}), ...(caps[2] ? { hero2_caption: clean(caps[2]) } : {}),
   } }), "Homepage saved");
   setBar("Home", "Click any text to change it. Click a picture to replace it. Then press Save homepage.", true);

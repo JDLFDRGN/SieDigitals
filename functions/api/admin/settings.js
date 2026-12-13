@@ -16,6 +16,11 @@ const RULES = {
   hero_btn1: (v) => text(v, 40, "First button"),
   hero_btn2: (v) => text(v, 40, "Second button"),
   hero_memo: (v) => text(v, 60, "Sticky note"),
+  // the four numbers under the hero; empty means "use the default"
+  ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [
+    [`stat${n}_num`, (v) => text(v, 10, `Number ${n}`, false)],
+    [`stat${n}_label`, (v) => text(v, 40, `Label ${n}`, false)],
+  ])),
   portfolio_title: (v) => text(v, 60, "Portfolio title"),
   portfolio_intro: (v) => text(v, 200, "Portfolio intro", false),
   featured_title: (v) => text(v, 60, "Featured title"),

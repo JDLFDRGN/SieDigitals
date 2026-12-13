@@ -98,6 +98,9 @@
         el("p", {}, ...c.items.map((it) => el("span", { text: it.name }))))));
   }
 
+  // the admin page calls this to redraw the price list after a change
+  window.sieDrawServices = services;
+
   window.sieReady = fetch("/api/services", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no data"))))
     .then((d) => {

@@ -86,7 +86,7 @@
     gal.textContent = "";
     if (!works.length) { gal.append(el("p", { text: "New work is on its way." })); return; }
     works.forEach((w) =>
-      gal.append(el("button", { type: "button", class: "tile", "data-cat": slug(w.category), "data-full": abs(w.image), "data-cap": w.title },
+      gal.append(el("button", { type: "button", class: "tile", "data-id": String(w.id), "data-cat": slug(w.category), "data-full": abs(w.image), "data-cap": w.title },
         el("span", { class: "ph" }, el("img", { src: abs(w.image), alt: w.title, loading: "lazy" })),
         el("small", { text: w.category }), el("b", { text: w.title }), el("span", { text: "View ↗" }))));
   }
@@ -97,6 +97,8 @@
       if (!d || !Array.isArray(d.works)) throw new Error("bad data");
       const s = d.settings || {};
       hero(s); featured(d.works, s); portfolio(d.works, s);
+      // tells the admin page (which shows this site in a frame) that everything is drawn
+      window.__work = d; window.__workReady = true; window.dispatchEvent(new Event("sie-work-ready"));
     })
     .catch(() => {});
 })();

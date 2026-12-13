@@ -30,8 +30,8 @@
   #crop .stage{position:relative;overflow:hidden;margin:0 auto;background:repeating-conic-gradient(#f3e3e6 0 25%,#fff 0 50%) 0 0/20px 20px;border-radius:12px;touch-action:none;cursor:grab;user-select:none}
   #crop .stage.drag{cursor:grabbing}
   #crop .stage img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;-webkit-user-drag:none;transform-origin:0 0}
-  #crop .frame{position:absolute;box-shadow:0 0 0 9999px rgba(74,31,40,.62);outline:2px solid #fff;pointer-events:none}
-  #crop .frame::before,#crop .frame::after{content:"";position:absolute;inset:0;pointer-events:none;
+  #crop .cropbox{position:absolute;box-shadow:0 0 0 9999px rgba(74,31,40,.62);outline:2px solid #fff;pointer-events:none}
+  #crop .cropbox::before,#crop .cropbox::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(#fff6 1px,transparent 1px) 0 33.3%/100% 33.4% repeat-y,linear-gradient(90deg,#fff6 1px,transparent 1px) 33.3% 0/33.4% 100% repeat-x}
   #crop .zoom{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-size:13px;color:var(--soft)}
   #crop .zoom input{padding:0;border:0;accent-color:var(--rose)}
@@ -54,8 +54,8 @@
   .pic .note.ok{color:#2e7d32}
   .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
   .chk input{width:auto}
-  .hero{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
-  .hero .f{display:grid;gap:8px}
+  .heropic{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+  .heropic .f{display:grid;gap:8px}
   .hint{color:var(--soft);margin:0 0 22px}
   .box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 12px 30px rgba(120,50,66,.07)}
   #login{max-width:380px;margin:12vh auto 0}
@@ -80,7 +80,7 @@
   #toast.bad{background:#b3261e}
   @media (max-width:720px){
     .pair{grid-template-columns:1fr}
-    .w,.hero{grid-template-columns:1fr}
+    .w,.heropic{grid-template-columns:1fr}
     .w .two{grid-template-columns:1fr}
     .cathead{grid-template-columns:1fr}
     .hd2{display:none}
@@ -330,7 +330,7 @@ async function cropImage(file, shapes = SHAPES, hintText = "") {
 
   const url = URL.createObjectURL(file);
   const img = h("img", { src: url, alt: "", draggable: "false" });
-  const frame = h("div", { class: "frame" });
+  const frame = h("div", { class: "cropbox" });
   const stage = h("div", { class: "stage" }, img, frame);
   stage.style.width = SW + "px"; stage.style.height = SH + "px";
   const zoom = h("input", { type: "range", min: "0", max: "100", value: "0", "aria-label": "Zoom" });
@@ -443,7 +443,7 @@ function drawWork() {
   const heroCard = (n) => {
     const pic = imgField(S(`hero${n}_image`), n === 2 ? { shapes: [["Square", 1]], hint: "This picture is always shown as a square." } : {});
     const cap = h("input", { value: S(`hero${n}_caption`), maxlength: 30, "aria-label": "Caption" });
-    return h("div", { class: "hero" }, pic.node,
+    return h("div", { class: "heropic" }, pic.node,
       h("div", { class: "f" }, h("p", { class: "lbl", text: `Homepage picture ${n}` }), cap,
         h("div", { class: "acts", style: "margin:0;justify-content:flex-start" },
           h("button", { type: "button", class: "main", text: "Save", onclick: () =>

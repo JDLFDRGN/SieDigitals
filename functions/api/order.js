@@ -74,7 +74,7 @@ export const onRequestPost = ({ request, env }) =>
 
     const { SMTP_HOST, SMTP_PORT, SMTP_USER } = env;
     const SMTP_PASS = env.SMTP_PASS || env.SMTP_PASSWORD; // either secret name works
-    const FAIL = "We couldn't send your order right now. Please use Copy message and send it on Instagram or Facebook.";
+    const FAIL = "We couldn't send your order right now. Please message us on Instagram or Facebook.";
     if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
       console.error("SMTP settings are missing.");
       return bad(FAIL, 502);

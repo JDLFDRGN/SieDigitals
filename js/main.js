@@ -74,7 +74,6 @@ if($("#slip"))(window.sieReady||Promise.resolve()).then(()=>{
   $$("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
   $$("[data-lo]").forEach(b=>b.onclick=()=>{const d=b.dataset,x=order.find(o=>o.name===d.name);x?x.q++:order.push({name:d.name,lo:d.lo===""?"":+d.lo,hi:d.hi===""?"":+d.hi,q:1});draw()});
   ["#on","#oc","#od","#ot"].forEach(id=>$(id).addEventListener("input",draw));
-  $("#copy").onclick=e=>{if($("#msg").value)copy($("#msg"),e.currentTarget)};
   $("#clear").onclick=()=>{order=[];draw()};
   // send the order to the owner's email through /api/order
   $("#send").onclick=async e=>{
@@ -87,7 +86,7 @@ if($("#slip"))(window.sieReady||Promise.resolve()).then(()=>{
         body:JSON.stringify({name:$("#on").value,contact:$("#oc").value,deadline:$("#od").value,details:$("#ot").value,website:$("#oh").value,
           items:order.map(o=>({name:o.name,q:o.q}))})});
       const j=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(j.error||"We couldn't send your order. Please use Copy message instead.");
+      if(!r.ok)throw new Error(j.error||"We couldn't send your order. Please message us on Instagram or Facebook instead.");
       order=[];$("#od").value="";$("#ot").value="";draw();
       st.textContent="Order sent! We'll message you soon.";
     }catch(err){st.textContent=err.message}

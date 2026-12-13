@@ -3,7 +3,6 @@ import { json, bad, guard, readBody, text, id, slugify, Invalid } from "../../_l
 const fields = (b) => ({
   name: text(b.name, 60, "Category name"),
   description: text(b.description, 200, "Description", false),
-  unit: text(b.unit, 30, "Priced (e.g. per slide)"),
 });
 
 export const onRequestPost = ({ request, env }) =>
@@ -15,9 +14,9 @@ export const onRequestPost = ({ request, env }) =>
       slug = `${base}-${n}`;
     }
     await env.DB.prepare(
-      `INSERT INTO categories (slug, name, description, unit, sort)
-       VALUES (?1, ?2, ?3, ?4, (SELECT COALESCE(MAX(sort), 0) + 1 FROM categories))`
-    ).bind(slug, f.name, f.description, f.unit).run();
+      `INSERT INTO categories (slug, name, description, sort)
+       VALUES (?1, ?2, ?3, (SELECT COALESCE(MAX(sort), 0) + 1 FROM categories))`
+    ).bind(slug, f.name, f.description).run();
     return json({ ok: true });
   });
 
@@ -25,8 +24,8 @@ export const onRequestPut = ({ request, env }) =>
   guard(async () => {
     const b = await readBody(request);
     const f = fields(b);
-    const r = await env.DB.prepare("UPDATE categories SET name = ?1, description = ?2, unit = ?3 WHERE id = ?4")
-      .bind(f.name, f.description, f.unit, id(b.id)).run();
+    const r = await env.DB.prepare("UPDATE categories SET name = ?1, description = ?2 WHERE id = ?3")
+      .bind(f.name, f.description, id(b.id)).run();
     if (!r.meta.changes) throw new Invalid("Category not found.");
     return json({ ok: true });
   });

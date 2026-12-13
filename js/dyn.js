@@ -38,7 +38,7 @@
               el("tr", {},
                 el("th", { scope: "row", text: it.name }),
                 el("td", {}, el("b", { text: range(it.basic, it.complex) })),
-                el("td", { class: "unit", text: c.unit }),
+                el("td", { class: "unit", text: it.unit }),
                 el("td", {}, el("a", {
                   href: "order.html?item=" + encodeURIComponent(it.name),
                   "aria-label": "Order " + it.name,
@@ -73,9 +73,8 @@
           "aria-label": `Add ${it.name}, ${kind}`,
         }, el("span", { text: kind[0].toUpperCase() + kind.slice(1) }), el("b", { text: p == null ? "Quote" : peso(p) }));
       const panel = el("div", { class: "panel", "data-panel": c.slug, ...(n === 0 ? {} : { hidden: "" }) },
-        el("p", { class: "unit", text: "Priced " + c.unit }),
         el("ul", {}, ...c.items.map((it) =>
-          el("li", {}, el("span", { text: it.name }), add(it, "basic", it.basic), add(it, "complex", it.complex)))));
+          el("li", {}, el("span", {}, it.name, el("small", { text: it.unit })), add(it, "basic", it.basic), add(it, "complex", it.complex)))));
       after.after(panel);
       after = panel;
     });

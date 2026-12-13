@@ -29,11 +29,11 @@
   #login .main{margin-top:20px;width:100%}
   .err{color:#b3261e;margin:12px 0 0;min-height:1.2em;font-size:14px}
   .cat{margin-bottom:22px}
-  .cathead{display:grid;grid-template-columns:2fr 1fr 3fr;gap:10px;margin-bottom:10px}
+  .cathead{display:grid;grid-template-columns:2fr 3fr;gap:10px;margin-bottom:10px}
   .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:10px 0 16px}
   .lbl{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:0 0 4px}
   .rows{display:grid;gap:8px}
-  .row2,.hd2{display:grid;grid-template-columns:3fr 1fr 1fr 262px;gap:10px;align-items:center}
+  .row2,.hd2{display:grid;grid-template-columns:3fr 1fr 1fr 1.4fr 262px;gap:10px;align-items:center}
   .hd2{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);padding:0 2px}
   .row2 .acts{margin:0}
   .newrow{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
@@ -69,20 +69,20 @@
       <a class="lnk" href="/services.html" target="_blank" rel="noopener">View site ↗</a>
       <button type="button" id="out">Log out</button>
     </div>
-    <p class="hint">Change a name or price, then press <b>Save</b> on that row. Leave a price empty to show <b>Quote</b>. Changes appear on the website right away.</p>
+    <p class="hint">Change a name, price or what it is priced by (per slide, per design...), then press <b>Save</b> on that row. Leave a price empty to show <b>Quote</b>. Changes appear on the website right away.</p>
     <div id="cats"></div>
 
     <form class="box add-cat" id="newcat">
       <h2>Add a category</h2>
       <div class="cathead" style="margin-bottom:0">
         <div><p class="lbl">Name</p><input name="name" placeholder="e.g. Stickers" maxlength="60" required></div>
-        <div><p class="lbl">Priced</p><input name="unit" placeholder="per design" maxlength="30" required></div>
         <div><p class="lbl">Short description (optional)</p><input name="description" maxlength="200"></div>
       </div>
       <div class="acts" style="margin-bottom:0"><button class="main" type="submit">Add category</button></div>
     </form>
   </div>
 </div>
+<datalist id="units"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -140,6 +140,8 @@ function move(list, i, d) {
 }
 
 function draw() {
+  const all = [...new Set(["per design", "per slide", "per template", "per page", ...cats.flatMap((c) => c.items.map((i) => i.unit))])];
+  $("#units").replaceChildren(...all.map((u) => h("option", { value: u })));
   const box = $("#cats");
   box.textContent = "";
   cats.forEach((c, ci) => box.append(catCard(c, ci)));
@@ -147,7 +149,6 @@ function draw() {
 
 function catCard(c, ci) {
   const name = h("input", { value: c.name, maxlength: 60, "aria-label": "Category name" });
-  const unit = h("input", { value: c.unit, maxlength: 30, "aria-label": "Priced" });
   const desc = h("input", { value: c.description, maxlength: 200, "aria-label": "Description" });
   const reorder = (d) => async () => {
     const ids = move(cats, ci, d);
@@ -156,14 +157,13 @@ function catCard(c, ci) {
 
   const head = h("div", { class: "cathead" },
     h("div", {}, h("p", { class: "lbl", text: "Category" }), name),
-    h("div", {}, h("p", { class: "lbl", text: "Priced" }), unit),
     h("div", {}, h("p", { class: "lbl", text: "Description" }), desc));
 
   const catActs = h("div", { class: "acts" },
     h("button", { class: "ico", type: "button", title: "Move up", "aria-label": "Move category up", text: "↑", onclick: reorder(-1), ...(ci === 0 ? { disabled: "" } : {}) }),
     h("button", { class: "ico", type: "button", title: "Move down", "aria-label": "Move category down", text: "↓", onclick: reorder(1), ...(ci === cats.length - 1 ? { disabled: "" } : {}) }),
     h("button", { type: "button", class: "main", text: "Save category", onclick: () =>
-      act(() => api("categories", "PUT", { id: c.id, name: name.value, unit: unit.value, description: desc.value }), "Category saved") }),
+      act(() => api("categories", "PUT", { id: c.id, name: name.value, description: desc.value }), "Category saved") }),
     h("button", { type: "button", class: "del", text: "Delete category", onclick: async () => {
       const n = c.items.length;
       if (!confirm(`Delete "${c.name}"${n ? ` and its ${n} item${n > 1 ? "s" : ""}` : ""}? This cannot be undone.`)) return;
@@ -171,16 +171,18 @@ function catCard(c, ci) {
     } }));
 
   const rows = h("div", { class: "rows" },
-    h("div", { class: "hd2" }, h("span", { text: "Item" }), h("span", { text: "Basic ₱" }), h("span", { text: "Complex ₱" }), h("span")),
+    h("div", { class: "hd2" }, h("span", { text: "Item" }), h("span", { text: "Basic ₱" }), h("span", { text: "Complex ₱" }), h("span", { text: "Priced" }), h("span")),
     ...c.items.map((it, ii) => itemRow(c, it, ii)));
 
   // add a new item to this category
   const nn = h("input", { placeholder: "New item name", maxlength: 80, "aria-label": "New item name" });
   const nb = h("input", { placeholder: "Basic", inputmode: "numeric", "aria-label": "Basic price" });
   const nc = h("input", { placeholder: "Complex", inputmode: "numeric", "aria-label": "Complex price" });
-  const newRow = h("div", { class: "row2 newrow" }, nn, nb, nc,
+  const lastUnit = c.items.length ? c.items[c.items.length - 1].unit : "per design";
+  const nu = h("input", { value: lastUnit, placeholder: "per design", maxlength: 30, list: "units", "aria-label": "Priced" });
+  const newRow = h("div", { class: "row2 newrow" }, nn, nb, nc, nu,
     h("div", { class: "acts" }, h("button", { type: "button", class: "main", text: "Add item", onclick: async () => {
-      if (await act(() => api("items", "POST", { category_id: c.id, name: nn.value, basic: nb.value, complex: nc.value }), "Item added")) reload();
+      if (await act(() => api("items", "POST", { category_id: c.id, name: nn.value, basic: nb.value, complex: nc.value, unit: nu.value }), "Item added")) reload();
     } })));
 
   return h("section", { class: "box cat" }, head, catActs, rows, newRow);
@@ -190,16 +192,17 @@ function itemRow(c, it, ii) {
   const name = h("input", { value: it.name, maxlength: 80, "aria-label": "Item name" });
   const basic = h("input", { value: it.basic ?? "", placeholder: "Quote", inputmode: "numeric", "aria-label": "Basic price" });
   const cplx = h("input", { value: it.complex ?? "", placeholder: "Quote", inputmode: "numeric", "aria-label": "Complex price" });
+  const unit = h("input", { value: it.unit, placeholder: "per design", maxlength: 30, list: "units", "aria-label": "Priced" });
   const reorder = (d) => async () => {
     const ids = move(c.items, ii, d);
     if (ids && await act(() => api("reorder", "POST", { type: "item", ids }))) reload();
   };
-  return h("div", { class: "row2" }, name, basic, cplx,
+  return h("div", { class: "row2" }, name, basic, cplx, unit,
     h("div", { class: "acts" },
       h("button", { class: "ico", type: "button", title: "Move up", "aria-label": "Move item up", text: "↑", onclick: reorder(-1), ...(ii === 0 ? { disabled: "" } : {}) }),
       h("button", { class: "ico", type: "button", title: "Move down", "aria-label": "Move item down", text: "↓", onclick: reorder(1), ...(ii === c.items.length - 1 ? { disabled: "" } : {}) }),
       h("button", { type: "button", class: "main", text: "Save", onclick: () =>
-        act(() => api("items", "PUT", { id: it.id, name: name.value, basic: basic.value, complex: cplx.value }), "Saved") }),
+        act(() => api("items", "PUT", { id: it.id, name: name.value, basic: basic.value, complex: cplx.value, unit: unit.value }), "Saved") }),
       h("button", { type: "button", class: "del", text: "Delete", onclick: async () => {
         if (!confirm(`Delete "${it.name}"?`)) return;
         if (await act(() => api("items?id=" + it.id, "DELETE"), "Item deleted")) reload();

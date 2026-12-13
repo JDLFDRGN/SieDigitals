@@ -134,6 +134,54 @@
     if (ul && Array.isArray(list)) ul.replaceChildren(...list.map((t) => el("li", { text: t })));
   }
 
+  // the About page: photo card, info table, story and the toolkit heading
+  function about(s) {
+    const sec = $('[data-sec="About"]');
+    if (!sec) return;
+    const put = (scope, sel, v) => { const n = $(sel, scope); if (n && v) n.textContent = v; };
+    const label = (scope, v) => { const n = $(".tag", scope); if (n && v) n.lastChild.textContent = v; };
+    const read = (v) => { try { const l = JSON.parse(v); return Array.isArray(l) ? l : null; } catch { return null; } };
+
+    label(sec, s.about_label);
+    put(sec, "h1", s.about_title);
+    put(sec, ".lead", s.about_lead);
+    put(sec, "figcaption span:nth-child(1)", s.about_cap1);
+    put(sec, "figcaption span:nth-child(2)", s.about_cap2);
+    if (s.about_image) $("figure img", sec).src = abs(s.about_image);
+    const specs = read(s.about_specs), dl = $(".spec", sec);
+    if (specs && dl) {
+      // the "local time" row is a live clock, so it stays
+      const clock = $("[data-clock]", dl).closest("dd"), clockName = clock.previousElementSibling;
+      [...dl.children].forEach((n) => { if (n !== clock && n !== clockName) n.remove(); });
+      specs.forEach((r) => clockName.before(el("dt", { text: r.k }), el("dd", { text: r.v })));
+    }
+
+    const story = $('[data-sec="Story"]');
+    label(story, s.story_label);
+    put(story, ".sh small", s.story_note);
+    put(story, ".sh h2", s.story_title);
+    put(story, ".sh h2 + p", s.story_intro);
+    const line = $(".timeline", story), cards = [...line.querySelectorAll("li")];
+    // the admin page copies this one when a step is added
+    const blank = cards[0].cloneNode(true);
+    blank.classList.remove("wait"); blank.style.transitionDelay = "";
+    window.__stepCard = blank;
+    const steps = read(s.story_steps);
+    if (steps) {
+      steps.forEach((r, i) => {
+        const li = cards[i] || line.appendChild(blank.cloneNode(true));
+        $("small", li).textContent = r.when;
+        $("h3", li).textContent = r.title;
+        $("p", li).textContent = r.text;
+      });
+      cards.slice(steps.length).forEach((c) => c.remove());
+    }
+
+    const kit = $('[data-sec="Toolkit"]');
+    label(kit, s.kit_label);
+    put(kit, ".sh h2", s.kit_title);
+  }
+
   function featured(works, s) {
     const sec = $('[data-sec="Work"]');
     const list = $(".index");
@@ -199,10 +247,13 @@
     .then((d) => {
       if (!d || !Array.isArray(d.works)) throw new Error("bad data");
       const s = d.settings || {};
-      hero(s); fixes(s); reviews(s); closing(s); featured(d.works, s); portfolio(d.works, s);
+      hero(s); fixes(s); reviews(s); closing(s); about(s); featured(d.works, s); portfolio(d.works, s);
       // wait for the price list first, so its counts don't overwrite the numbers set in the admin page
       return Promise.resolve(window.sieReady).then(() => {
         stats(s);
+        // the toolkit count follows the price list
+        const count = $('[data-sec="Toolkit"] .sh small'), n = document.querySelectorAll("[data-kit] span").length;
+        if (count) count.textContent = n + (n === 1 ? " service" : " services");
         // tells the admin page (which shows this site in a frame) that everything is drawn
         window.__work = d; window.__workReady = true; window.dispatchEvent(new Event("sie-work-ready"));
       });

@@ -100,6 +100,7 @@
 
   // the admin page calls this to redraw the price list after a change
   window.sieDrawServices = services;
+  window.sieDrawKit = kit;
 
   window.sieReady = fetch("/api/services", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no data"))))

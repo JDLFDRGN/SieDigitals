@@ -136,7 +136,7 @@
 </div>
 <div id="t-work" hidden>
   <div id="sbar"><b id="sbtitle"></b><span id="sbmsg"></span><button type="button" id="sbsave" hidden>Save homepage</button></div>
-  <iframe id="site" title="Your website. Home, Services and Portfolio can be edited here."></iframe>
+  <iframe id="site" title="Your website. Home, Services, Portfolio and About can be edited here."></iframe>
 </div>
 <datalist id="units"></datalist>
 <datalist id="cats-list"></datalist>
@@ -414,6 +414,15 @@ main,footer,.sale,dialog{pointer-events:none}
 [data-ph]:empty::before{content:attr(data-ph);opacity:.45}
 .fix select{display:block;max-width:100%;margin-top:12px;font:400 12px Jost,sans-serif;color:#3f1823;background:#fff;border:1px solid #cd848f;border-radius:99px;padding:4px 8px;cursor:pointer;pointer-events:auto}
 .fix .ed-x{left:auto;right:8px}
+.ed-left{margin:14px 0 0}
+.spec dd .ed-x{position:static;float:right;width:20px;height:20px;font-size:14px}
+.timeline li .ed-x{left:auto;right:0;top:0}
+.timeline+.ed-add{margin-left:232px}
+.ed-chip{font:500 12px Jost,sans-serif;background:#fff;color:#3f1823;border:1.5px dashed #cd848f;border-radius:99px;padding:3px 12px;cursor:pointer;pointer-events:auto}
+.kit [data-ed]{cursor:pointer}
+.kit [data-ed]:hover{color:#a8435a;border-color:#a8435a}
+.about figure .ed-up{z-index:7;bottom:52px}
+@media(max-width:720px){.timeline+.ed-add{margin-left:auto}}
 .ed-li{margin-left:auto;width:20px;height:20px;padding:0;border:0;border-radius:99px;background:#3f1823;color:#fff;font:400 14px/1 Jost,sans-serif;cursor:pointer;pointer-events:auto;flex:none}
 .nook li>span{min-width:6ch}
 figcaption [contenteditable]{margin-bottom:10px}
@@ -431,6 +440,7 @@ let saveHandler = null;
 function setBar(name, msg, canSave) {
   $("#sbtitle").textContent = name; $("#sbmsg").textContent = msg;
   $("#sbsave").hidden = !canSave;
+  $("#sbsave").textContent = name === "Home" ? "Save homepage" : "Save page";
 }
 $("#sbsave").addEventListener("click", () => { if (saveHandler) saveHandler(); });
 
@@ -453,19 +463,18 @@ frame.addEventListener("load", () => {
   if (key === "services") {
     setBar(name, "Loading…", false);
     editServices(w, d);
-  } else if (key === "index" || key === "portfolio") {
+  } else if (key === "index" || key === "portfolio" || key === "about") {
     setBar(name, "Loading…", false);
-    const start = () => (key === "index" ? editHome(w, d) : editPortfolio(w, d));
+    const start = () => ({ index: editHome, portfolio: editPortfolio, about: editAbout })[key](w, d);
     if (w.__workReady) start(); else w.addEventListener("sie-work-ready", start, { once: true });
   } else {
-    setBar(name, "Preview only. Home, Services and Portfolio are the pages you can edit here.", false);
+    setBar(name, "Preview only. Home, Services, Portfolio and About are the pages you can edit here.", false);
   }
 });
 
-function editHome(w, d) {
-  const q = (s) => d.querySelector(s);
-  const clean = (el) => el.textContent.replace(/ /g, " ").trim();
-  const field = (el, multi) => {
+// returns a function that lets words on the page be typed over
+function fieldMaker(w, d) {
+  return (el, multi) => {
     if (!el) return el;
     el.contentEditable = "plaintext-only";
     if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
@@ -474,6 +483,122 @@ function editHome(w, d) {
     el.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || w.clipboardData).getData("text").replace(multi ? /\r/g : /\s+/g, multi ? "" : " "); d.execCommand("insertText", false, t); });
     return el;
   };
+}
+
+function editAbout(w, d) {
+  const q = (s) => d.querySelector(s);
+  const clean = (el) => el.textContent.replace(/\u00a0/g, " ").trim();
+  const field = fieldMaker(w, d);
+  const button = (cls, text, run) => {
+    const b = d.createElement("button");
+    b.type = "button"; b.className = cls; b.textContent = text; b.setAttribute("data-ed", "");
+    b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); run(); });
+    return b;
+  };
+  const remover = (what, run) => {
+    const x = button("ed-x", "×", async () => { if (await ask(`Remove this ${what}?`, "It leaves your site once you press Save page.", "Remove")) run(); });
+    x.title = "Remove"; x.setAttribute("aria-label", "Remove this " + what);
+    return x;
+  };
+  const sec = q('[data-sec="About"]'), story = q('[data-sec="Story"]'), kit = q('[data-sec="Toolkit"]');
+
+  // plain words; the label next to a little icon gets its own box
+  const words = (el) => { if (!el) return el; const span = d.createElement("span"); span.textContent = el.lastChild.textContent; el.lastChild.replaceWith(span); return span; };
+  const F = {
+    about_label: words(sec.querySelector(".tag")), about_title: sec.querySelector("h1"), about_lead: sec.querySelector(".lead"),
+    about_cap1: sec.querySelector("figcaption span:nth-child(1)"), about_cap2: sec.querySelector("figcaption span:nth-child(2)"),
+    story_label: words(story.querySelector(".tag")), story_note: story.querySelector(".sh small"),
+    story_title: story.querySelector(".sh h2"), story_intro: story.querySelector(".sh h2 + p"),
+    kit_label: words(kit.querySelector(".tag")), kit_title: kit.querySelector(".sh h2"),
+  };
+  Object.values(F).forEach((el) => field(el));
+
+  // photo card
+  let image = W.settings.about_image || "img/logo-full.jpg";
+  const img = sec.querySelector("figure img");
+  const change = async () => {
+    const r = await pickPicture();
+    if (!r) return;
+    image = r.url; img.src = r.url;
+    toast("Picture ready. Press Save page to keep it.");
+  };
+  const up = button("ed-up", "Change image", change);
+  img.addEventListener("click", change); img.setAttribute("data-ed", ""); img.style.cursor = "pointer";
+  sec.querySelector("figure").append(up);
+
+  // info table
+  const dl = sec.querySelector(".spec");
+  const clockName = dl.querySelector("[data-clock]").closest("dd").previousElementSibling;
+  const rows = () => [...dl.querySelectorAll("dd[data-row]")];
+  const editRow = (dt, dd) => {
+    dd.setAttribute("data-row", "");
+    const value = d.createElement("span"); value.textContent = dd.textContent; dd.textContent = ""; dd.append(value);
+    const name = d.createElement("span"); name.textContent = dt.textContent; dt.textContent = ""; dt.append(name);
+    field(name).setAttribute("data-ph", "name");
+    field(value).setAttribute("data-ph", "Detail");
+    dd.append(remover("line", () => { dt.remove(); dd.remove(); }));
+  };
+  [...dl.querySelectorAll("dt")].filter((dt) => dt !== clockName).forEach((dt) => editRow(dt, dt.nextElementSibling));
+  dl.after(button("ed-add ed-left", "+ Add line", () => {
+    if (rows().length >= 8) return toast("The table holds up to 8 lines.", true);
+    const dt = d.createElement("dt"), dd = d.createElement("dd");
+    clockName.before(dt, dd); editRow(dt, dd); dt.querySelector("span").focus();
+  }));
+
+  // story timeline
+  const line = story.querySelector(".timeline");
+  const editStep = (li) => {
+    [["small", "When"], ["h3", "Title"], ["p", "What happened"]].forEach(([tag, hint]) => field(li.querySelector(tag)).setAttribute("data-ph", hint));
+    li.append(remover("step", () => li.remove()));
+  };
+  line.querySelectorAll("li").forEach(editStep);
+  line.after(button("ed-add", "+ Add step", () => {
+    if (line.children.length >= 8) return toast("The story holds up to 8 steps.", true);
+    const li = d.importNode(w.__stepCard, true);
+    li.querySelectorAll("small, h3, p").forEach((n) => (n.textContent = ""));
+    line.append(li); editStep(li); li.querySelector("small").focus();
+  }));
+
+  // toolkit: it is the price list, so it uses the same pop-ups as the Services page
+  const paintKit = () => {
+    w.sieDrawKit(cats);
+    let total = 0;
+    d.querySelectorAll("[data-kit] > div").forEach((row, ci) => {
+      const c = cats[ci];
+      const press = (el, label, run) => {
+        el.setAttribute("data-ed", ""); el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", label);
+        el.addEventListener("click", run);
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); } });
+      };
+      press(row.querySelector("b"), "Edit " + c.name, () => editCategory(ci, redrawKit));
+      row.querySelectorAll("p > span").forEach((chip, ii) => press(chip, "Edit " + c.items[ii].name, () => editItem(c, ii, redrawKit)));
+      total += c.items.length;
+      row.querySelector("p").append(button("ed-chip", "+ Add", () => editItem(c, -1, redrawKit)));
+    });
+    kit.querySelector(".sh small").textContent = total + (total === 1 ? " service" : " services");
+    kit.querySelector(".ed-cat")?.remove();
+    kit.querySelector("[data-kit]").after(button("ed-add ed-cat", "+ Add category", () => editCategory(-1, redrawKit)));
+  };
+  const redrawKit = async () => {
+    try { await load(); paintKit(); } catch (e) { toast(e.message, true); }
+  };
+  redrawKit();
+
+  saveHandler = () => act(() => api("settings", "PUT", { values: {
+    ...Object.fromEntries(Object.entries(F).filter(([, el]) => el).map(([k, el]) => [k, clean(el)])),
+    about_image: image,
+    about_specs: JSON.stringify(rows().map((dd) => ({ k: clean(dd.previousElementSibling), v: clean(dd.querySelector("span")) })).filter((r) => r.k)),
+    story_steps: JSON.stringify([...line.querySelectorAll("li")]
+      .map((li) => ({ when: clean(li.querySelector("small")), title: clean(li.querySelector("h3")), text: clean(li.querySelector("p")) }))
+      .filter((r) => r.title)),
+  } }), "About page saved");
+  setBar("About", "Click any text or the picture to change it, then press Save page. Toolkit changes save right away.", true);
+}
+
+function editHome(w, d) {
+  const q = (s) => d.querySelector(s);
+  const clean = (el) => el.textContent.replace(/ /g, " ").trim();
+  const field = fieldMaker(w, d);
   // the dot before "Open for commission" stays; only the words become editable
   const live = q(".hero .strip .live");
   let open = null;

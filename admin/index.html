@@ -21,6 +21,23 @@
   .ad input,.ad textarea{font:400 15px Jost,sans-serif;color:var(--ink);width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
   .ad textarea{resize:vertical;min-height:64px}
   .ad textarea:focus{outline:2px solid var(--logo);outline-offset:0}
+  #crop{position:fixed;inset:0;z-index:40;background:rgba(74,31,40,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+  #crop .cb{background:#fff;border-radius:18px;padding:20px;width:min(560px,100%);box-shadow:0 24px 60px rgba(60,20,30,.35)}
+  #crop h2{font:600 26px var(--serif);margin:0 0 2px}
+  #crop .hint{margin:0 0 12px;font-size:14px}
+  #crop .shapes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  #crop .shapes button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  #crop .stage{position:relative;overflow:hidden;margin:0 auto;background:repeating-conic-gradient(#f3e3e6 0 25%,#fff 0 50%) 0 0/20px 20px;border-radius:12px;touch-action:none;cursor:grab;user-select:none}
+  #crop .stage.drag{cursor:grabbing}
+  #crop .stage img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;-webkit-user-drag:none;transform-origin:0 0}
+  #crop .frame{position:absolute;box-shadow:0 0 0 9999px rgba(74,31,40,.62);outline:2px solid #fff;pointer-events:none}
+  #crop .frame::before,#crop .frame::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(#fff6 1px,transparent 1px) 0 33.3%/100% 33.4% repeat-y,linear-gradient(90deg,#fff6 1px,transparent 1px) 33.3% 0/33.4% 100% repeat-x}
+  #crop .zoom{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-size:13px;color:var(--soft)}
+  #crop .zoom input{padding:0;border:0;accent-color:var(--rose)}
+  #crop .info{font-size:13px;margin:0 0 14px;min-height:1.3em}
+  #crop .info.ok{color:#2e7d32}
+  #crop .info.warn{color:#b3261e}
   .tabs2{display:flex;gap:8px;margin:0 0 20px;flex-wrap:wrap}
   .tabs2 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
   .sec{margin:0 0 26px}
@@ -261,27 +278,134 @@ async function loadWork() {
 }
 async function reloadWork() { const y = scrollY; await loadWork(); scrollTo(0, y); }
 
-// Shrink a big photo (max 1800px, JPEG) so it uploads fast but stays sharp.
-async function shrink(file) {
-  const bmp = await createImageBitmap(file);
-  let scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), q = 0.92, blob;
+// ---- crop editor ----
+// <crop-math>
+// The frame is the part visitors will see. It sits in the middle of the stage; the picture moves under it.
+function frameFor(SW, SH, ratio, pad = 16) {
+  const W = SW - 2 * pad, H = SH - 2 * pad;
+  const fw = ratio > W / H ? W : H * ratio, fh = ratio > W / H ? W / ratio : H;
+  return { fx: (SW - fw) / 2, fy: (SH - fh) / 2, fw, fh };
+}
+// keep the picture covering the frame
+function clampPos(cx, cy, s, bw, bh, fw, fh) {
+  const mx = Math.max(0, (bw * s - fw) / 2), my = Math.max(0, (bh * s - fh) / 2);
+  return [Math.min(mx, Math.max(-mx, cx)), Math.min(my, Math.max(-my, cy))];
+}
+// which part of the original photo is inside the frame
+function srcRect(SW, SH, f, s, cx, cy, bw, bh) {
+  const left = SW / 2 + cx - (bw * s) / 2, top = SH / 2 + cy - (bh * s) / 2;
+  let sw = f.fw / s, sh = f.fh / s;
+  sw = Math.min(sw, bw); sh = Math.min(sh, bh);
+  const sx = Math.min(bw - sw, Math.max(0, (f.fx - left) / s));
+  const sy = Math.min(bh - sh, Math.max(0, (f.fy - top) / s));
+  return { sx, sy, sw, sh };
+}
+// </crop-math>
+
+// Draw the chosen part, at most 1800px, as JPEG small enough to store.
+async function encode(bmp, r) {
+  let scale = Math.min(1, 1800 / Math.max(r.sw, r.sh)), q = 0.92, blob;
   for (let tries = 0; tries < 12; tries++) {
-    const w = Math.max(1, Math.round(bmp.width * scale)), hh = Math.max(1, Math.round(bmp.height * scale));
+    const w = Math.max(1, Math.round(r.sw * scale)), hh = Math.max(1, Math.round(r.sh * scale));
     const c = document.createElement("canvas"); c.width = w; c.height = hh;
     const x = c.getContext("2d");
-    x.fillStyle = "#fff"; x.fillRect(0, 0, w, hh); x.imageSmoothingQuality = "high"; x.drawImage(bmp, 0, 0, w, hh);
+    x.fillStyle = "#fff"; x.fillRect(0, 0, w, hh); x.imageSmoothingQuality = "high";
+    x.drawImage(bmp, r.sx, r.sy, r.sw, r.sh, 0, 0, w, hh);
     blob = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
     if (blob.size <= 1_300_000) break;
     if (q > 0.65) q -= 0.08; else scale *= 0.85;
   }
-  return { blob, w: bmp.width, h: bmp.height };
+  return { blob, w: Math.round(r.sw), h: Math.round(r.sh) };
+}
+
+const SHAPES = [["Square", 1], ["Portrait 4:5", 4 / 5], ["Wide 16:9", 16 / 9], ["Whole picture", 0]];
+
+// Opens the editor. Resolves { blob, w, h } or null if cancelled.
+async function cropImage(file, shapes = SHAPES, hintText = "") {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { toast("That file could not be read as an image.", true); return null; }
+  const bw = bmp.width, bh = bmp.height;
+  const SW = Math.max(260, Math.min(520, innerWidth - 72)), SH = Math.max(260, Math.min(420, innerHeight - 330));
+  let ratio = shapes[0][1] || bw / bh, f, minS, maxS, s, cx = 0, cy = 0;
+
+  const url = URL.createObjectURL(file);
+  const img = h("img", { src: url, alt: "", draggable: "false" });
+  const frame = h("div", { class: "frame" });
+  const stage = h("div", { class: "stage" }, img, frame);
+  stage.style.width = SW + "px"; stage.style.height = SH + "px";
+  const zoom = h("input", { type: "range", min: "0", max: "100", value: "0", "aria-label": "Zoom" });
+  const info = h("p", { class: "info", "aria-live": "polite" });
+
+  const setShape = (r) => {
+    ratio = r || bw / bh;
+    f = frameFor(SW, SH, ratio);
+    minS = Math.max(f.fw / bw, f.fh / bh); maxS = r ? minS * 4 : minS;
+    s = minS; cx = cy = 0;
+    zoom.disabled = !r;
+    draw();
+  };
+  function draw() {
+    s = Math.min(maxS, Math.max(minS, s));
+    [cx, cy] = clampPos(cx, cy, s, bw, bh, f.fw, f.fh);
+    img.style.width = bw * s + "px"; img.style.height = bh * s + "px";
+    img.style.transform = `translate(${SW / 2 + cx - (bw * s) / 2}px, ${SH / 2 + cy - (bh * s) / 2}px)`;
+    Object.assign(frame.style, { left: f.fx + "px", top: f.fy + "px", width: f.fw + "px", height: f.fh + "px" });
+    zoom.value = maxS > minS ? String((100 * Math.log(s / minS)) / Math.log(maxS / minS)) : "0";
+    const r = srcRect(SW, SH, f, s, cx, cy, bw, bh), big = Math.max(r.sw, r.sh);
+    info.className = "info " + (big < 900 ? "warn" : "ok");
+    info.textContent = big < 900
+      ? `Selected area is ${Math.round(r.sw)}×${Math.round(r.sh)}px. That is small and may look blurry. Zoom out or use a bigger picture.`
+      : `Selected area is ${Math.round(r.sw)}×${Math.round(r.sh)}px. Looks sharp.`;
+  }
+
+  // drag to move, pinch or scroll to zoom
+  const pts = new Map(); let last = 0;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  stage.addEventListener("pointerdown", (e) => {
+    stage.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    stage.classList.add("drag"); last = pts.size === 2 ? dist() : 0;
+  });
+  stage.addEventListener("pointermove", (e) => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 1) { cx += dx; cy += dy; }
+    else if (pts.size === 2) { const d = dist(); if (last) s *= d / last; last = d; }
+    draw();
+  });
+  const up = (e) => { pts.delete(e.pointerId); last = 0; if (!pts.size) stage.classList.remove("drag"); };
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  stage.addEventListener("wheel", (e) => { e.preventDefault(); s *= Math.exp(-e.deltaY * 0.0015); draw(); }, { passive: false });
+  zoom.addEventListener("input", () => { s = minS * Math.pow(maxS / minS, zoom.value / 100); draw(); });
+
+  return new Promise((resolve) => {
+    const finish = (v) => { URL.revokeObjectURL(url); overlay.remove(); removeEventListener("keydown", onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === "Escape") finish(null); };
+    const shapeBtns = shapes.map(([name, r], i) => h("button", { type: "button", class: i === 0 ? "on" : "", text: name, onclick: () => {
+      shapeBtns.forEach((b) => b.classList.toggle("on", b.textContent === name)); setShape(r);
+    } }));
+    const use = h("button", { type: "button", class: "main", text: "Use this crop", onclick: async () => {
+      use.disabled = true; use.textContent = "Saving…";
+      finish(await encode(bmp, srcRect(SW, SH, f, s, cx, cy, bw, bh)));
+    } });
+    const overlay = h("div", { id: "crop", role: "dialog", "aria-modal": "true", "aria-label": "Position your image" },
+      h("div", { class: "cb" },
+        h("h2", { text: "Position your image" }),
+        h("p", { class: "hint", text: "Drag the picture to move it. Scroll or use the slider to zoom. Only the part inside the bright frame will be shown." + (hintText ? " " + hintText : "") }),
+        shapes.length > 1 ? h("div", { class: "shapes" }, ...shapeBtns) : h("span"),
+        stage,
+        h("div", { class: "zoom" }, h("span", { text: "−" }), zoom, h("span", { text: "+" })),
+        info,
+        h("div", { class: "acts", style: "margin:0" }, h("button", { type: "button", text: "Cancel", onclick: () => finish(null) }), use)));
+    $(".ad").append(overlay); addEventListener("keydown", onKey);
+    setShape(shapes[0][1]);
+  });
 }
 const toBase64 = (blob) => new Promise((res, rej) => {
   const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob);
 });
 
 // A picture with a "Change image" button. Upload happens at once; the row's Save button keeps it.
-function imgField(start) {
+function imgField(start, opts = {}) {
   let url = start;
   const img = h("img", { src: start ? abs(start) : "", alt: "" });
   if (!start) img.style.visibility = "hidden";
@@ -291,15 +415,18 @@ function imgField(start) {
   input.addEventListener("change", async () => {
     const f = input.files[0]; input.value = "";
     if (!f) return;
-    btn.disabled = true; note.className = "note"; note.textContent = "Uploading…";
+    btn.disabled = true; note.className = "note"; note.textContent = "Opening…";
     try {
-      const { blob, w, h: hh } = await shrink(f);
+      const c = await cropImage(f, opts.shapes || SHAPES, opts.hint || "");
+      if (!c) { note.className = "note"; note.textContent = url ? "" : "No image yet."; btn.disabled = false; return; }
+      const { blob, w, h: hh } = c;
+      note.textContent = "Uploading…";
       const r = await api("upload", "POST", { type: "image/jpeg", data: await toBase64(blob) });
       url = r.url; img.src = r.url; img.style.visibility = "visible"; btn.textContent = "Change image";
       const small = Math.max(w, hh) < 900;
       note.className = "note " + (small ? "warn" : "ok");
       note.textContent = small
-        ? `${w}×${hh}px is small, so it may look blurry. Use an image at least 1000px wide.`
+        ? `${w}×${hh}px is small, so it may look blurry. Use a bigger picture.`
         : `${w}×${hh}px, looks sharp. Press Save to keep it.`;
     } catch (e) { note.className = "note warn"; note.textContent = e.message; }
     btn.disabled = false;
@@ -314,7 +441,7 @@ function drawWork() {
 
   // --- homepage pictures
   const heroCard = (n) => {
-    const pic = imgField(S(`hero${n}_image`));
+    const pic = imgField(S(`hero${n}_image`), n === 2 ? { shapes: [["Square", 1]], hint: "This picture is always shown as a square." } : {});
     const cap = h("input", { value: S(`hero${n}_caption`), maxlength: 30, "aria-label": "Caption" });
     return h("div", { class: "hero" }, pic.node,
       h("div", { class: "f" }, h("p", { class: "lbl", text: `Homepage picture ${n}` }), cap,

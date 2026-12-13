@@ -306,6 +306,126 @@ async function reloadWork() {
   try { $("#site").contentWindow.location.reload(); } catch {}
 }
 
+// ---- crop editor ----
+// The picture stays still. A box on top of it can be dragged and resized; only what is inside gets used.
+// <crop-math>
+const MINB = 36;
+// biggest centred box; ratio 0 = the whole picture
+function fitBox(SW, SH, ratio) {
+  if (!ratio) return { x: 0, y: 0, w: SW, h: SH };
+  const w = ratio > SW / SH ? SW : SH * ratio;
+  return { x: (SW - w) / 2, y: (SH - w / ratio) / 2, w, h: w / ratio };
+}
+function moveBox(b, dx, dy, SW, SH) {
+  return { ...b, x: Math.min(SW - b.w, Math.max(0, b.x + dx)), y: Math.min(SH - b.h, Math.max(0, b.y + dy)) };
+}
+// hd is "n", "ne", "e", "se", "s", "sw", "w" or "nw". ratio > 0 keeps the box's shape (corners only).
+function resizeBox(b, hd, dx, dy, SW, SH, ratio = 0, min = MINB) {
+  const W = hd.includes("w"), E = hd.includes("e"), N = hd.includes("n"), S = hd.includes("s");
+  if (ratio && (W || E) && (N || S)) {
+    const ax = W ? b.x + b.w : b.x, ay = N ? b.y + b.h : b.y;
+    const availX = W ? ax : SW - ax, availY = N ? ay : SH - ay;
+    const w = Math.max(min, Math.min(W ? b.w - dx : b.w + dx, availX, availY * ratio)), h = w / ratio;
+    return { x: W ? ax - w : ax, y: N ? ay - h : ay, w, h };
+  }
+  let { x, y, w, h } = b;
+  if (E) w = Math.min(SW - x, Math.max(min, b.w + dx));
+  if (W) { x = Math.min(b.x + b.w - min, Math.max(0, b.x + dx)); w = b.x + b.w - x; }
+  if (S) h = Math.min(SH - y, Math.max(min, b.h + dy));
+  if (N) { y = Math.min(b.y + b.h - min, Math.max(0, b.y + dy)); h = b.y + b.h - y; }
+  return { x, y, w, h };
+}
+// the box, converted to pixels of the original photo (d = on-screen size / original size)
+function srcRect(b, d, bw, bh) {
+  const sw = Math.min(bw, b.w / d), sh = Math.min(bh, b.h / d);
+  return { sx: Math.min(bw - sw, Math.max(0, b.x / d)), sy: Math.min(bh - sh, Math.max(0, b.y / d)), sw, sh };
+}
+// </crop-math>
+
+// Draw the chosen part, at most 1800px, as JPEG small enough to store.
+async function encode(bmp, r) {
+  let scale = Math.min(1, 1800 / Math.max(r.sw, r.sh)), q = 0.92, blob;
+  for (let tries = 0; tries < 12; tries++) {
+    const w = Math.max(1, Math.round(r.sw * scale)), hh = Math.max(1, Math.round(r.sh * scale));
+    const c = document.createElement("canvas"); c.width = w; c.height = hh;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, w, hh); x.imageSmoothingQuality = "high";
+    x.drawImage(bmp, r.sx, r.sy, r.sw, r.sh, 0, 0, w, hh);
+    blob = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
+    if (blob.size <= 1_300_000) break;
+    if (q > 0.65) q -= 0.08; else scale *= 0.85;
+  }
+  return { blob, w: Math.round(r.sw), h: Math.round(r.sh) };
+}
+
+// Opens the editor. opts.lock = 1 keeps the box square. Resolves { blob, w, h } or null if cancelled.
+async function cropImage(file, opts = {}) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { toast("That file could not be read as an image.", true); return null; }
+  const bw = bmp.width, bh = bmp.height, lock = opts.lock || 0;
+  const maxW = Math.max(220, Math.min(520, innerWidth - 90)), maxH = Math.max(220, Math.min(440, innerHeight - 320));
+  const d = Math.min(maxW / bw, maxH / bh), SW = Math.round(bw * d), SH = Math.round(bh * d);
+  let box = fitBox(SW, SH, lock);
+
+  const url = URL.createObjectURL(file);
+  const stage = h("div", { class: "cropstage" }, h("img", { src: url, alt: "", draggable: "false" }));
+  stage.style.width = SW + "px"; stage.style.height = SH + "px";
+  const handles = (lock ? ["nw", "ne", "sw", "se"] : ["nw", "ne", "sw", "se", "n", "s", "e", "w"]).map((n) =>
+    h("i", { class: "hd " + (n.length === 2 ? "hdc" : (n === "n" || n === "s" ? "hdx" : "hdy")), "data-h": n }));
+  const cropbox = h("div", { class: "cropbox" }, ...handles);
+  stage.append(cropbox);
+  const area = h("div", { class: "cropwrap" }, stage);
+  const info = h("p", { class: "info", "aria-live": "polite" });
+
+  function draw() {
+    Object.assign(cropbox.style, { left: box.x + "px", top: box.y + "px", width: box.w + "px", height: box.h + "px" });
+    const r = srcRect(box, d, bw, bh), big = Math.max(r.sw, r.sh);
+    info.className = "info " + (big < 900 ? "warn" : "ok");
+    info.textContent = big < 900
+      ? `Selected area is ${Math.round(r.sw)}×${Math.round(r.sh)}px. That is small and may look blurry. Make the box bigger or use a bigger picture.`
+      : `Selected area is ${Math.round(r.sw)}×${Math.round(r.sh)}px. Looks sharp.`;
+  }
+
+  // drag the box to move it, drag a corner or edge to resize it
+  let drag = null;
+  area.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".cropbox")) return;
+    const hd = e.target.closest("[data-h]");
+    drag = { mode: hd ? hd.dataset.h : "move", id: e.pointerId, x: e.clientX, y: e.clientY, b: { ...box } };
+    area.setPointerCapture?.(e.pointerId); e.preventDefault();
+  });
+  area.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    box = drag.mode === "move" ? moveBox(drag.b, dx, dy, SW, SH) : resizeBox(drag.b, drag.mode, dx, dy, SW, SH, lock);
+    draw();
+  });
+  const up = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
+  area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
+
+  return new Promise((resolve) => {
+    const finish = (v) => { URL.revokeObjectURL(url); overlay.remove(); removeEventListener("keydown", onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === "Escape") finish(null); };
+    const use = h("button", { type: "button", class: "main", text: "Use this crop", onclick: async () => {
+      use.disabled = true; use.textContent = "Saving…";
+      finish(await encode(bmp, srcRect(box, d, bw, bh)));
+    } });
+    const overlay = h("div", { id: "crop", role: "dialog", "aria-modal": "true", "aria-label": "Crop your image" },
+      h("div", { class: "cb" },
+        h("h2", { text: "Crop your image" }),
+        h("p", { class: "hint", text: "Drag the box to move it. Drag its corners" + (lock ? "" : " or edges") + " to resize it. Only the part inside the box will be shown." + (opts.hint ? " " + opts.hint : "") }),
+        area, info,
+        h("div", { class: "acts", style: "margin:0" },
+          h("button", { type: "button", text: "Reset", onclick: () => { box = fitBox(SW, SH, lock); draw(); } }),
+          h("button", { type: "button", text: "Cancel", onclick: () => finish(null) }), use)));
+    $(".ad").append(overlay); addEventListener("keydown", onKey);
+    draw();
+  });
+}
+const toBase64 = (blob) => new Promise((res, rej) => {
+  const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob);
+});
+
 // A picture with a "Change image" button. Upload happens at once; the row's Save button keeps it.
 function imgField(start, opts = {}) {
   let url = start;

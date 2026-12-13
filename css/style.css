@@ -230,7 +230,9 @@ input,textarea{font:400 15px Jost,sans-serif;color:var(--ink);width:100%;border:
 #slip button{background:none;border:0;cursor:pointer;font-size:18px;color:var(--rose)}
 #total{font:600 26px var(--serif);margin:14px 0}
 #msg{background:var(--bg);font:400 12px/1.7 var(--mono);margin-bottom:14px}
-.actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.btn:disabled{opacity:.6;cursor:default}
+#sent{min-height:1.2em;margin:0 0 10px;color:var(--rose);font-size:14px}
 .small{font-size:13px;color:var(--soft);margin:0}
 .small a{text-decoration:underline}
 

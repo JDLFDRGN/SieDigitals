@@ -48,3 +48,15 @@ INSERT INTO items (category_id, name, basic, complex, unit, sort) VALUES ((SELEC
 INSERT INTO items (category_id, name, basic, complex, unit, sort) VALUES ((SELECT id FROM categories WHERE slug = 'templates'), 'Habit tracker', 30, 50, (SELECT unit FROM categories WHERE slug = 'templates'), 3);
 INSERT INTO items (category_id, name, basic, complex, unit, sort) VALUES ((SELECT id FROM categories WHERE slug = 'templates'), 'Digital planner page', 50, 80, (SELECT unit FROM categories WHERE slug = 'templates'), 4);
 INSERT INTO items (category_id, name, basic, complex, unit, sort) VALUES ((SELECT id FROM categories WHERE slug = 'templates'), 'Class schedule wallpaper', 40, 50, (SELECT unit FROM categories WHERE slug = 'templates'), 5);
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created INTEGER NOT NULL,
+  ip TEXT NOT NULL,
+  name TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  deadline TEXT NOT NULL DEFAULT '',
+  details TEXT NOT NULL DEFAULT '',
+  items TEXT NOT NULL,
+  estimate TEXT NOT NULL DEFAULT '',
+  emailed INTEGER NOT NULL DEFAULT 0
+);

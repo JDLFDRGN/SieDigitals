@@ -67,15 +67,32 @@ if($("#slip"))(window.sieReady||Promise.resolve()).then(()=>{
     const est=(hi?"Estimate: "+rng(lo-offLo,hi-offHi)+(offHi?" (12.12 sale, you save "+rng(offLo,offHi)+")":"")+(ask?", plus items to be quoted":""):"Estimate: to be quoted");
     $("#total").textContent=est;
     $("#msg").value=["Hi Sie Digitals! I'd like to order:",...order.map(o=>"- "+o.q+" x "+o.name),est,
-      "Name: "+$("#on").value,"Deadline: "+$("#od").value,"Details: "+$("#ot").value].join("\n");
+      "Name: "+$("#on").value,"Contact: "+$("#oc").value,"Deadline: "+$("#od").value,"Details: "+$("#ot").value].join("\n");
   };
   redraw=draw;
   const tab=id=>{$$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));$$("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==id)};
   $$("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
   $$("[data-lo]").forEach(b=>b.onclick=()=>{const d=b.dataset,x=order.find(o=>o.name===d.name);x?x.q++:order.push({name:d.name,lo:d.lo===""?"":+d.lo,hi:d.hi===""?"":+d.hi,q:1});draw()});
-  ["#on","#od","#ot"].forEach(id=>$(id).addEventListener("input",draw));
+  ["#on","#oc","#od","#ot"].forEach(id=>$(id).addEventListener("input",draw));
   $("#copy").onclick=e=>{if($("#msg").value)copy($("#msg"),e.currentTarget)};
   $("#clear").onclick=()=>{order=[];draw()};
+  // send the order to the owner's email through /api/order
+  $("#send").onclick=async e=>{
+    const btn=e.currentTarget,st=$("#sent");st.textContent="";
+    if(!order.length){st.textContent="Tap a price to add a service first.";return}
+    if(!$("#on").value.trim()||!$("#oc").value.trim()){st.textContent="Please fill in your name and how we can reach you.";return}
+    btn.disabled=true;btn.textContent="Sending...";
+    try{
+      const r=await fetch("/api/order",{method:"POST",headers:{"Content-Type":"application/json","X-Requested-With":"sie-order"},
+        body:JSON.stringify({name:$("#on").value,contact:$("#oc").value,deadline:$("#od").value,details:$("#ot").value,website:$("#oh").value,
+          items:order.map(o=>({name:o.name,q:o.q}))})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||"We couldn't send your order. Please use Copy message instead.");
+      order=[];$("#od").value="";$("#ot").value="";draw();
+      st.textContent="Order sent! We'll message you soon.";
+    }catch(err){st.textContent=err.message}
+    finally{btn.disabled=false;btn.textContent="Send order"}
+  };
   // arriving from "Order" on the price sheet: show that category and point to the service
   const want=new URLSearchParams(location.search).get("item");
   const hit=want&&$$("[data-item]").find(b=>b.dataset.item===want);

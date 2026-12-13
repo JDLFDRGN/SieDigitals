@@ -17,7 +17,26 @@
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "other";
   const setText = (sel, v) => { const n = $(sel); if (n && v != null && v !== "") n.textContent = v; };
 
+  function heroText(s) {
+    const put = (sel, v) => { const n = $(sel); if (n && v) n.textContent = v; };
+    const live = $(".hero .strip .live"); // keeps its little dot
+    if (live && s.hero_open) live.lastChild.textContent = s.hero_open;
+    put(".hero .strip span:nth-child(2)", s.hero_studio);
+    put(".hero .strip span:nth-child(4)", s.hero_place);
+    put(".hero h1 > span", s.hero_line1);
+    put(".hero h1 .mark", s.hero_mark);
+    put(".hero .lead", s.hero_lead);
+    put(".hero .cols2 .btn", s.hero_btn1);
+    put(".hero .cols2 .link", s.hero_btn2);
+    const memo = $(".hero .memo");
+    if (memo && s.hero_memo) {
+      [...memo.childNodes].forEach((n) => { if (n.nodeName !== "I") n.remove(); });
+      s.hero_memo.split("\n").forEach((line, i) => { if (i) memo.append(document.createElement("br")); memo.append(line); });
+    }
+  }
+
   function hero(s) {
+    heroText(s);
     [["p1", "hero1"], ["p2", "hero2"]].forEach(([cls, k]) => {
       const fig = $(".polaroid." + cls);
       if (!fig) return;

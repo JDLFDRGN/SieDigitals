@@ -90,7 +90,38 @@
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
   #toast.show{opacity:1}
   #toast.bad{background:#b3261e}
+  .ad.wide{max-width:1240px}
+  .herobox{padding:0;overflow:hidden}
+  .herobox .pad{padding:22px}
+  .herobox .pad h2,.shbox h2{font:600 26px var(--serif);margin:0 0 4px}
+  .herobox .hero{padding-top:0}
+  .ad .ed{font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;text-align:inherit;text-transform:inherit;width:100%;
+    background:rgba(255,255,255,.55);border:1px dashed rgba(168,67,90,.5);border-radius:8px;padding:0 6px;margin:0;field-sizing:content;max-width:100%;min-width:3ch}
+  .ad .ed:hover{background:rgba(255,255,255,.85)}
+  .ad .ed:focus{outline:2px solid var(--logo);outline-offset:1px;background:#fff}
+  .ad textarea.ed{resize:none;min-height:0;overflow:hidden;display:block}
+  .ad .lead .ed{min-width:100%}
+  .ad .ed.cap{text-align:center;padding:0 4px}
+  .ad .memo .ed{text-align:center;font:inherit}
+  .ad .btn .ed,.ad .link .ed{width:auto;background:transparent;border:0;border-bottom:1px dashed currentColor;border-radius:0;padding:0;font:inherit}
+  .ad .btn .ed:hover,.ad .link .ed:hover{background:rgba(255,255,255,.15)}
+  .ad .link .ed:hover{background:rgba(168,67,90,.08)}
+  .ad .btn .ed:focus{background:rgba(255,255,255,.2)}
+  .strip .ed{padding:0 4px;font-size:11px}
+  .strip span:nth-child(2) .ed{min-width:14ch}
+  .slot{position:relative;line-height:0;cursor:pointer}
+  .slot img{display:block;width:100%}
+  .ad .slot button{position:absolute;left:50%;bottom:10px;translate:-50% 0;white-space:nowrap;background:rgba(63,24,35,.85);color:#fff;border-color:transparent;line-height:1.2;padding:5px 11px;font-size:12px}
+  .ad .slot button:hover{background:var(--rose);border-color:transparent}
+  .slotnotes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+  .slotnotes .note{font-size:12.5px;color:var(--soft);margin:0;min-height:1.3em}
+  .slotnotes .note.warn{color:#b3261e}.slotnotes .note.ok{color:#2e7d32}
+  .shbox .shprev{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 18px;background:linear-gradient(var(--blush),var(--bg))}
+  .shbox .shprev .sh{margin:0;padding:28px 24px}
+  .shbox .shprev .ed{font:inherit;color:inherit}
+  .shbox .shprev .sh h2+p .ed,.shbox .shprev .sh h1+p .ed{font-size:17px;color:var(--soft)}
   @media (max-width:720px){
+    .slotnotes{grid-template-columns:1fr}
     .pair{grid-template-columns:1fr}
     .w,.heropic{grid-template-columns:1fr}
     .w .two{grid-template-columns:1fr}
@@ -277,6 +308,10 @@ const DEFAULTS = {
   hero1_image: "img/g63.jpg", hero1_caption: "schedules", hero2_image: "img/g8.jpg", hero2_caption: "planners",
   portfolio_title: "Our work", portfolio_intro: "Wallpapers, posters, planners and slides designed at Sie Digitals.",
   featured_title: "Featured work", featured_intro: "Pick a title to preview it.",
+  hero_open: "Open for commission", hero_studio: "Academic commission studio", hero_place: "Philippines · Est. 2026",
+  hero_line1: "Schoolwork that", hero_mark: "looks the part",
+  hero_lead: "Hi, this is Sie Digitals. Slides, posters, planners and layouts for students who bring the content and want it designed well.",
+  hero_btn1: "See services & prices ↗", hero_btn2: "View work →", hero_memo: "Let's bring your\nideas to life! ♡",
 };
 let W = { works: [], settings: {} };
 const S = (k) => W.settings[k] ?? DEFAULTS[k];
@@ -437,40 +472,93 @@ function imgField(start, opts = {}) {
     } catch (e) { note.className = "note warn"; note.textContent = e.message; }
     btn.disabled = false;
   });
-  return { node: h("div", { class: "pic" }, img, btn, note, input), get value() { return url; } };
+  // opts.slot: just the picture with an upload button on it (the caller shows `note` wherever it likes)
+  const node = opts.slot
+    ? h("div", { class: "slot", onclick: (e) => { if (e.target !== btn && !btn.disabled) btn.click(); } }, img, btn, input)
+    : h("div", { class: "pic" }, img, btn, note, input);
+  return { node, note, get value() { return url; } };
 }
+
+// Copied from the real homepage and portfolio page so the editor looks the same as the site.
+const DESK = `
+<div class="paper"></div>
+<div class="sticker"><i class="tape"></i><img src="/img/logo-full.jpg" alt="Sie Digitals Academic Commission logo" width="1200" height="1200"></div>
+<figure class="polaroid p1"><svg class="ico onclip" viewBox="0 0 100 100" aria-hidden="true"><path d="M62 30v40a12 12 0 0 1-24 0V24a18 18 0 0 1 36 0v48a24 24 0 0 1-48 0V34" fill="none" stroke="#a8435a" stroke-width="6" stroke-linecap="round"/></svg><img src="/img/g63.jpg" alt="Class schedule wallpapers"><figcaption>schedules</figcaption></figure>
+<figure class="polaroid p2"><i class="tape"></i><img src="/img/g8.jpg" alt="Sample posters and planners"><figcaption>planners</figcaption></figure>
+<div class="memo"><i class="tape"></i>Let's bring your<br>ideas to life! ♡</div>
+<svg class="ico float f1" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(45 50 50)"><rect x="40" y="8" width="20" height="14" rx="5" fill="#cd848f"/><rect x="40" y="20" width="20" height="7" fill="#d9d4d6"/><rect x="40" y="27" width="20" height="47" fill="#f2c46d"/><path d="M47 27h6v47h-6z" fill="#fbd68c"/><path d="M40 74h20L50 94z" fill="#f4dcc2"/><path d="M46.500 87h7L50 94z" fill="#4a1f28"/></g></svg><svg class="ico float f2" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(45 50 50)"><rect x="37" y="30" width="26" height="52" rx="6" fill="#cd848f"/><rect x="37" y="46" width="26" height="18" fill="#f6d5da"/><path d="M42 30l3-14h10l3 14z" fill="#4a1f28"/><path d="M45 16l10-7v7z" fill="#a8435a"/><rect x="40" y="82" width="20" height="9" rx="3" fill="#a8435a"/></g></svg><svg class="ico float f3" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 44C34 22 8 24 10 42s28 16 40 6c12 10 38 12 40-6s-24-20-40 2z" fill="#cd848f"/><path d="M45 50L28 84l12-4 5 9 9-37M55 50l17 34-12-4-5 9-9-37" fill="#a8435a"/><rect x="42" y="39" width="16" height="17" rx="6" fill="#a8435a"/></svg><svg class="ico float f4" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="68" width="76" height="18" rx="3" fill="#a8435a"/><rect x="18" y="50" width="68" height="18" rx="3" fill="#f2c46d"/><rect x="14" y="32" width="66" height="18" rx="3" fill="#cd848f"/><path d="M22 32v18M28 50v18M22 68v18" stroke="#fff" stroke-width="3"/><path d="M50 30c-10-4-10-16 0-14 4-8 16-2 10 6-3 4-6 6-10 8z" fill="#cd848f"/></svg>`;
+const TAG_WORK = `<p class="tag"><svg class="ico " viewBox="0 0 100 100" aria-hidden="true"><path d="M30 68L76 14M70 68L24 14" stroke="#b9aeb2" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/><circle cx="74" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/></svg>Work</p>`;
+const TAG_PORT = `<p class="tag"><svg class="ico " viewBox="0 0 100 100" aria-hidden="true"><path d="M30 68L76 14M70 68L24 14" stroke="#b9aeb2" stroke-width="7" stroke-linecap="round"/><circle cx="26" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/><circle cx="74" cy="76" r="12" fill="none" stroke="#a8435a" stroke-width="7"/></svg>Portfolio</p>`;
 
 function drawWork() {
   const root = $("#t-work");
   root.textContent = "";
   $("#cats-list").replaceChildren(...[...new Set(W.works.map((w) => w.category))].map((c) => h("option", { value: c })));
 
-  // --- homepage pictures
-  const heroCard = (n) => {
-    const pic = imgField(S(`hero${n}_image`), { lock: 1, hint: "This picture is always shown as a square, so the box stays square." });
-    const cap = h("input", { value: S(`hero${n}_caption`), maxlength: 30, "aria-label": "Caption" });
-    return h("div", { class: "heropic" }, pic.node,
-      h("div", { class: "f" }, h("p", { class: "lbl", text: `Homepage picture ${n}` }), cap,
-        h("div", { class: "acts", style: "margin:0;justify-content:flex-start" },
-          h("button", { type: "button", class: "main", text: "Save", onclick: () =>
-            act(() => api("settings", "PUT", { values: { [`hero${n}_image`]: pic.value, [`hero${n}_caption`]: cap.value } }), "Saved") }))));
+  // --- homepage: looks like the real page, but the pictures are upload slots and the words are fields
+  const ed = (k, max, extra = {}) => h("input", { class: "ed", value: S(k), maxlength: max, "aria-label": k, ...extra });
+  const hv = {
+    hero_open: ed("hero_open", 40), hero_studio: ed("hero_studio", 40), hero_place: ed("hero_place", 40),
+    hero_line1: ed("hero_line1", 40), hero_mark: ed("hero_mark", 40),
+    hero_lead: h("textarea", { class: "ed", rows: 3, maxlength: 200, "aria-label": "Intro text" }),
+    hero_btn1: ed("hero_btn1", 40), hero_btn2: ed("hero_btn2", 40),
+    hero_memo: h("textarea", { class: "ed", rows: 2, maxlength: 60, "aria-label": "Sticky note" }),
   };
-  root.append(h("section", { class: "box sec" },
-    h("h2", { text: "Homepage pictures" }),
-    h("p", { class: "hint", text: "The two small photos stuck on the desk at the top of the homepage." }),
-    h("div", { class: "pair" }, heroCard(1), heroCard(2))));
+  hv.hero_lead.value = S("hero_lead"); hv.hero_memo.value = S("hero_memo");
+  const pics = {}, caps = {};
+  const desk = h("div", { class: "desk" });
+  desk.innerHTML = DESK;
+  [1, 2].forEach((n) => {
+    pics[n] = imgField(S(`hero${n}_image`), { slot: 1, lock: 1, hint: "This picture is always shown as a square, so the box stays square." });
+    caps[n] = ed(`hero${n}_caption`, 30, { class: "ed cap" });
+    const fig = desk.querySelector(".polaroid.p" + n);
+    fig.querySelector("img").replaceWith(pics[n].node);
+    fig.querySelector("figcaption").replaceChildren(caps[n]);
+  });
+  const memo = desk.querySelector(".memo");
+  [...memo.childNodes].forEach((n) => { if (n.nodeName !== "I") n.remove(); });
+  memo.append(hv.hero_memo);
+  const live = h("span", { class: "live" }, h("i"), hv.hero_open);
+  const hero = h("div", { class: "hero" }, h("div", { class: "wrap" },
+    h("div", { class: "strip" }, live, h("span", {}, hv.hero_studio), h("span", { class: "line" }), h("span", {}, hv.hero_place)),
+    h("div", { class: "cols2" },
+      h("div", {},
+        h("h1", {}, h("span", {}, hv.hero_line1), " ", h("em", { class: "mark" }, hv.hero_mark)),
+        h("p", { class: "lead" }, hv.hero_lead),
+        h("p", {}, h("span", { class: "btn" }, hv.hero_btn1), " ", h("span", { class: "link" }, hv.hero_btn2))),
+      desk)));
+  const saveHome = () => act(() => api("settings", "PUT", { values: {
+    ...Object.fromEntries(Object.entries(hv).map(([k, i]) => [k, i.value])),
+    hero1_image: pics[1].value, hero2_image: pics[2].value, hero1_caption: caps[1].value, hero2_caption: caps[2].value,
+  } }), "Homepage saved");
+  root.append(h("section", { class: "box sec herobox" },
+    h("div", { class: "pad" },
+      h("h2", { text: "Homepage" }),
+      h("p", { class: "hint", style: "margin:0", text: "This is how the top of the homepage looks. Click any words to change them. Click a picture to upload a new one. Then press Save homepage." })),
+    hero,
+    h("div", { class: "pad", style: "padding-top:0" },
+      h("div", { class: "slotnotes" },
+        h("div", {}, h("p", { class: "lbl", text: "Picture 1 (top right)" }), pics[1].note),
+        h("div", {}, h("p", { class: "lbl", text: "Picture 2 (bottom left)" }), pics[2].note)),
+      h("div", { class: "acts" }, h("button", { type: "button", class: "main", text: "Save homepage", onclick: saveHome })))));
 
-  // --- headings
-  const ins = Object.fromEntries(["portfolio_title", "portfolio_intro", "featured_title", "featured_intro"].map((k) =>
-    [k, h("input", { value: S(k), maxlength: k.endsWith("title") ? 60 : 200 })]));
-  const lab = (t, i) => h("div", {}, h("p", { class: "lbl", text: t }), i);
-  root.append(h("section", { class: "box sec" },
-    h("h2", { text: "Page text" }),
-    h("p", { class: "hint", text: "Headings above the portfolio page and the homepage's Featured work section." }),
-    h("div", { class: "pair" }, lab("Portfolio page title", ins.portfolio_title), lab("Portfolio page intro", ins.portfolio_intro),
-      lab("Featured work title (homepage)", ins.featured_title), lab("Featured work intro (homepage)", ins.featured_intro)),
-    h("div", { class: "acts" }, h("button", { type: "button", class: "main", text: "Save text", onclick: () =>
-      act(() => api("settings", "PUT", { values: Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])) }), "Text saved") }))));
+  // --- headings, shown the way they look on the site
+  const hin = {
+    featured_title: ed("featured_title", 60), featured_intro: ed("featured_intro", 200),
+    portfolio_title: ed("portfolio_title", 60), portfolio_intro: ed("portfolio_intro", 200),
+  };
+  const tagBox = (html) => { const d = h("div"); d.innerHTML = html; return d; };
+  const header = (tag, titleEl, titleKey, introKey) =>
+    h("header", { class: "sh" }, tagBox(tag), h("div", {}, h(titleEl, {}, hin[titleKey]), h("p", {}, hin[introKey])));
+  root.append(h("section", { class: "box sec shbox" },
+    h("h2", { text: "Page headings" }),
+    h("p", { class: "hint", text: "The big heading and the line under it. Click to change them." }),
+    h("p", { class: "lbl", text: "Homepage · Featured work" }),
+    h("div", { class: "shprev" }, header(TAG_WORK, "h2", "featured_title", "featured_intro")),
+    h("p", { class: "lbl", text: "Portfolio page" }),
+    h("div", { class: "shprev" }, header(TAG_PORT, "h1", "portfolio_title", "portfolio_intro")),
+    h("div", { class: "acts", style: "margin-bottom:0" }, h("button", { type: "button", class: "main", text: "Save headings", onclick: () =>
+      act(() => api("settings", "PUT", { values: Object.fromEntries(Object.entries(hin).map(([k, i]) => [k, i.value])) }), "Headings saved") }))));
 
   // --- works
   const list = h("section", { class: "box sec" },
@@ -525,6 +613,7 @@ function workCard(w, i) {
 document.querySelectorAll(".tabs2 button").forEach((b) => b.addEventListener("click", async () => {
   document.querySelectorAll(".tabs2 button").forEach((x) => x.classList.toggle("on", x === b));
   const work = b.dataset.t === "work";
+  $(".ad").classList.toggle("wide", work);
   $("#t-prices").hidden = work; $("#t-work").hidden = !work;
   if (work) { try { await loadWork(); } catch (e) { toast(e.message, true); } }
 }));

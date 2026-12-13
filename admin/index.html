@@ -377,15 +377,15 @@ function imgField(start, opts = {}) {
   return { node: h("div", { class: "pic" }, img, btn, note, input), get value() { return url; } };
 }
 
-// Pick a picture, crop it to a square and upload it. Resolves { url, w, h } or null.
-function pickPicture() {
+// Pick a picture, crop it and upload it. Square unless other crop options are given. Resolves { url, w, h } or null.
+function pickPicture(opts = { lock: 1, hint: "This picture is always shown as a square, so the box stays square." }) {
   return new Promise((resolve) => {
     const input = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp" });
     input.addEventListener("change", async () => {
       const f = input.files[0];
       if (!f) return resolve(null);
       try {
-        const c = await cropImage(f, { lock: 1, hint: "This picture is always shown as a square, so the box stays square." });
+        const c = await cropImage(f, opts);
         if (!c) return resolve(null);
         toast("Uploading…");
         const r = await api("upload", "POST", { type: "image/jpeg", data: await toBase64(c.blob) });
@@ -540,10 +540,14 @@ function editHome(w, d) {
       frameFig.hidden = !n;
       if (/^(\d+ featured)?$/.test(clean(note))) note.textContent = n ? n + " featured" : "";
     };
-    // redraw only the pieces, so words typed but not saved yet stay
+    const shownId = () => list.querySelector("button.on")?.dataset.id;
+    const shown = () => W.works.find((x) => String(x.id) === shownId());
+    // redraw only the pieces, so words typed but not saved yet stay; keep the same one in the preview
     const done = async () => {
+      const keep = shownId();
       try { await loadWork(); } catch (e) { toast(e.message, true); return; }
       w.sieDrawFeatured(W.works); mark();
+      list.querySelector(`button[data-id="${keep}"]`)?.click();
     };
     const button = (text, run) => {
       const b = d.createElement("button");
@@ -552,10 +556,24 @@ function editHome(w, d) {
       return b;
     };
     sec.querySelector("figcaption").append(button("Edit this piece ✎", () => {
-      const id = list.querySelector("button.on")?.dataset.id;
-      const item = W.works.find((x) => String(x.id) === id);
+      const item = shown();
       if (item) editWork(item, { done, featuredOnly: true });
     }));
+    // the big picture can be changed directly; it is the same picture as in the Portfolio
+    const changeImage = async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const item = shown();
+      if (!item) return;
+      const r = await pickPicture({});
+      if (r && await act(() => api("works", "PUT", { id: item.id, title: item.title, category: item.category, text: item.text, image: r.url, featured: item.featured }), "Picture changed")) await done();
+    };
+    const shot = sec.querySelector(".shot");
+    const up = d.createElement("button"); up.type = "button"; up.className = "ed-up"; up.textContent = "Change image"; up.setAttribute("data-ed", "");
+    up.addEventListener("click", changeImage);
+    const big = shot.querySelector("img");
+    big.addEventListener("click", changeImage); big.setAttribute("data-ed", ""); big.style.cursor = "pointer";
+    shot.style.position = "relative";
+    shot.append(up);
     list.after(button("+ Add piece", () => editWork(null, { done, featuredOnly: true })));
     mark();
     // an untouched "5 featured" is saved empty, so it keeps counting the pieces

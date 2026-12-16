@@ -545,3 +545,7 @@ footer .cols .soc a:hover{color:var(--rose);border-color:currentColor;transform:
 .inner tbody td:last-child{grid-area:order;justify-self:end}
 .inner td a{display:inline-block;padding:8px 0 8px 16px}
 }
+
+/* headline highlighter: the pink stroke swipes in from left to right */
+.hero h1 .mark{background-repeat:no-repeat;background-size:100% 100%;animation:highlight .9s cubic-bezier(.6,0,.3,1) .5s both}
+@keyframes highlight{from{background-size:0 100%}}

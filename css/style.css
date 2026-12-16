@@ -549,3 +549,10 @@ footer .cols .soc a:hover{color:var(--rose);border-color:currentColor;transform:
 /* headline highlighter: the pink stroke swipes in from left to right */
 .hero h1 .mark{background-repeat:no-repeat;background-size:100% 100%;animation:highlight .9s cubic-bezier(.6,0,.3,1) .5s both}
 @keyframes highlight{from{background-size:0 100%}}
+
+/* phones: keep the item count quieter than the category name */
+@media(max-width:600px){
+.row summary>.from{white-space:nowrap}
+.from small{display:none}
+.from .num{font:400 14px Jost,sans-serif}
+}

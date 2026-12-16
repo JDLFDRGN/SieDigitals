@@ -530,3 +530,18 @@ footer .cols .soc a:hover{color:var(--rose);border-color:currentColor;transform:
 .tm-body h2{font-size:29px}
 .tm-glance b{font-size:38px}
 }
+/* phones: each price table row stacks as name + price, then unit + order */
+.sheet .row:first-of-type summary{border-top-right-radius:21px}
+@media(max-width:600px){
+.row summary{gap:10px;padding-block:18px}
+.row .inner{padding:4px 14px 18px}
+.inner table,.inner tbody{display:block}
+.inner thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.inner tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name price" "unit order";align-items:center;column-gap:12px;padding:12px 0 6px;border-top:1px solid var(--line)}
+.inner tbody th,.inner tbody td,.inner tbody td.unit{width:auto;padding:0;border:0}
+.inner tbody th{grid-area:name;font-size:16px}
+.inner tbody td:nth-child(2){grid-area:price;justify-self:end;white-space:nowrap;font-size:16px}
+.inner tbody td.unit{grid-area:unit}
+.inner tbody td:last-child{grid-area:order;justify-self:end}
+.inner td a{display:inline-block;padding:8px 0 8px 16px}
+}

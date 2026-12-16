@@ -556,3 +556,6 @@ footer .cols .soc a:hover{color:var(--rose);border-color:currentColor;transform:
 .from small{display:none}
 .from .num{font:400 14px Jost,sans-serif}
 }
+
+/* hand-drawn stroke: slightly tilted, uneven edges, a second pass that doesn't line up */
+.hero h1 .mark{padding:0 12px;margin-left:-12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath fill='%23f4c3cb' opacity='.85' d='M5 66C60 62 120 63 180 59S265 55 296 56L292 66L298 73L293 87C240 86 190 90 130 89S45 93 7 91L11 82L2 76Z'/%3E%3Cpath fill='%23f4c3cb' opacity='.5' d='M16 72C90 66 190 68 284 61L280 81C200 83 100 86 20 85Z'/%3E%3C/svg%3E")}
